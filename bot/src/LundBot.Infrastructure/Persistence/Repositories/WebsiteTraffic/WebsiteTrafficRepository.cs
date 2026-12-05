@@ -27,6 +27,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic
                     && w.CreatedAt >= startDate
                     && w.CreatedAt < endDate
                 )
+                .AsNoTracking()
                 .OrderBy(w => w.CreatedAt)
                 .ToListAsync();
         }
@@ -38,21 +39,19 @@ namespace LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic
         {
             try
             {
-                var websiteVisit = await _context
+                int rowsAffected = await _context
                     .WebsiteTraffic.Where(w =>
                         w.HashedIp == hashedIpAddress
                         && w.WebsiteTrafficAnalyticsChannelId == websiteTrafficAnalyticsChannelId
                     )
-                    .FirstOrDefaultAsync();
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(w => w.ClickedInviteButton, true));
 
-                if (websiteVisit == null)
+                if (rowsAffected == 0)
                 {
                     _logger.Warning("No website visit found for user. Cannot register invite link click.");
                     return false;
                 }
 
-                websiteVisit.ClickedInviteButton = true;
-                await _context.SaveChangesAsync();
                 return true;
             }
             catch (Exception ex)

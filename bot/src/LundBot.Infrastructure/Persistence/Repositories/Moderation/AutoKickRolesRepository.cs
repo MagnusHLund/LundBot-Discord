@@ -41,7 +41,10 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Moderation
         {
             try
             {
-                return await _context.AutoKickRoles.Where(x => x.GuildId == guildId).ToListAsync();
+                return await _context
+                    .AutoKickRoles.AsNoTracking()
+                    .Where(x => x.GuildId == guildId)
+                    .ToListAsync();
             }
             catch (Exception ex)
             {

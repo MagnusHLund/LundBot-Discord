@@ -47,9 +47,9 @@ namespace LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic
         {
             try
             {
-                var entity = await _context.WebsiteTrafficAnalyticsChannels.FirstOrDefaultAsync(x =>
-                    x.GuildId == guildId
-                );
+                var entity = await _context
+                    .WebsiteTrafficAnalyticsChannels.AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.GuildId == guildId);
 
                 return entity;
             }

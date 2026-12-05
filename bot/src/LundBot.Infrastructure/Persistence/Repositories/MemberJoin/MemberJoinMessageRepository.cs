@@ -124,9 +124,11 @@ namespace LundBot.Infrastructure.Persistence.Repositories.MemberJoin
         {
             try
             {
-                MemberJoinMessage? message = await _context.MemberJoinMessages.FirstOrDefaultAsync(e =>
-                    e.GuildId == guildId && e.DiscordUserId == joinedUserId
-                );
+                MemberJoinMessage? message = await _context
+                    .MemberJoinMessages.AsNoTracking()
+                    .FirstOrDefaultAsync(e =>
+                        e.GuildId == guildId && e.DiscordUserId == joinedUserId
+                    );
 
                 if (message is null)
                 {

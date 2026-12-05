@@ -79,6 +79,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Leaderboards
             {
                 return await _context
                     .LeaderboardScores.Where(ls => ls.LeaderboardId == leaderboardId)
+                    .AsNoTracking()
                     .OrderByDescending(ls => ls.Score)
                     .ThenBy(ls => ls.UpdatedAt)
                     .Take(limit)
