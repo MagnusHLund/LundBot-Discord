@@ -22,27 +22,34 @@ namespace LundBot.Presentation.Api.Authentication
             _serverConfig = serverConfig.Value;
         }
 
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             const string prefix = "Bearer ";
 
+            if (string.IsNullOrWhiteSpace(_serverConfig.ApiKey))
+            {
+                return await Task.FromResult(
+                    AuthenticateResult.Fail("API key authentication is not configured.")
+                );
+            }
+
             if (!Request.Headers.TryGetValue("Authorization", out var authorization))
             {
-                return Task.FromResult(AuthenticateResult.NoResult());
+                return await Task.FromResult(AuthenticateResult.NoResult());
             }
 
             string value = authorization.ToString();
 
             if (!value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
-                return Task.FromResult(AuthenticateResult.NoResult());
+                return await Task.FromResult(AuthenticateResult.NoResult());
             }
 
             string apiKey = value[prefix.Length..].Trim();
 
-            if (apiKey != _serverConfig.ApiKey)
+            if (string.IsNullOrWhiteSpace(apiKey) || apiKey != _serverConfig.ApiKey)
             {
-                return Task.FromResult(AuthenticateResult.Fail("Invalid API key."));
+                return await Task.FromResult(AuthenticateResult.Fail("Invalid API key."));
             }
 
             ClaimsIdentity? identity = new ClaimsIdentity(
@@ -52,7 +59,9 @@ namespace LundBot.Presentation.Api.Authentication
 
             ClaimsPrincipal? principal = new ClaimsPrincipal(identity);
 
-            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name)));
+            return await Task.FromResult(
+                AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name))
+            );
         }
     }
 }
