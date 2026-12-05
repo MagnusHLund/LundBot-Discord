@@ -9,6 +9,7 @@ namespace LundBot.IntegrationTests.Discord.Commands;
 public sealed class RemoveLeaderboardCommandTests
 {
     private const ulong _channelId = 1531717575338102914;
+    private const ulong _guildId = 1531717575338102913;
 
     [Fact]
     public async Task RemoveLeaderboard_stops_when_used_outside_a_guild()
@@ -21,7 +22,7 @@ public sealed class RemoveLeaderboardCommandTests
         await command.RemoveLeaderboardAsync(context, _channelId, confirm: true);
 
         await interactionService.Received(1).IsCommandSentFromGuild(Arg.Any<CommandContext>());
-        await leaderboardService.DidNotReceiveWithAnyArgs().RemoveLeaderboardAsync(default);
+        await leaderboardService.DidNotReceiveWithAnyArgs().RemoveLeaderboardAsync(default, default);
     }
 
     [Fact]
@@ -41,7 +42,7 @@ public sealed class RemoveLeaderboardCommandTests
                 "You must confirm the removal of the leaderboard by setting the 'Confirm' option to true.",
                 true
             );
-        await leaderboardService.DidNotReceiveWithAnyArgs().RemoveLeaderboardAsync(default);
+        await leaderboardService.DidNotReceiveWithAnyArgs().RemoveLeaderboardAsync(default, default);
     }
 
     [Fact]
@@ -53,7 +54,7 @@ public sealed class RemoveLeaderboardCommandTests
             .SendResponseAsync(Arg.Any<CommandContext>(), Arg.Any<string>(), true)
             .Returns(Task.FromResult(true));
         ILeaderboardService leaderboardService = Substitute.For<ILeaderboardService>();
-        leaderboardService.RemoveLeaderboardAsync(_channelId).Returns(true);
+        leaderboardService.RemoveLeaderboardAsync(_channelId, _guildId).Returns(true);
         RemoveLeaderboardCommand command = new RemoveLeaderboardCommand(interactionService, leaderboardService);
 
         await command.RemoveLeaderboardAsync(context, _channelId, confirm: true);
@@ -73,7 +74,7 @@ public sealed class RemoveLeaderboardCommandTests
         CommandContext context = DiscordCommandTestDoubles.CreateContext();
         var interactionService = DiscordCommandTestDoubles.CreateInteractionService();
         ILeaderboardService leaderboardService = Substitute.For<ILeaderboardService>();
-        leaderboardService.RemoveLeaderboardAsync(_channelId).Returns(false);
+        leaderboardService.RemoveLeaderboardAsync(_channelId, _guildId).Returns(false);
         RemoveLeaderboardCommand command = new RemoveLeaderboardCommand(interactionService, leaderboardService);
 
         await command.RemoveLeaderboardAsync(context, _channelId, confirm: true);
@@ -94,7 +95,7 @@ public sealed class RemoveLeaderboardCommandTests
         var interactionService = DiscordCommandTestDoubles.CreateInteractionService();
         ILeaderboardService leaderboardService = Substitute.For<ILeaderboardService>();
         leaderboardService
-            .RemoveLeaderboardAsync(_channelId)
+            .RemoveLeaderboardAsync(_channelId, _guildId)
             .Returns(Task.FromException<bool>(new InvalidOperationException("Service unavailable")));
         RemoveLeaderboardCommand command = new RemoveLeaderboardCommand(interactionService, leaderboardService);
 

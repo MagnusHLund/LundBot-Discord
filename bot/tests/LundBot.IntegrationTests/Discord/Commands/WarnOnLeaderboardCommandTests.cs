@@ -19,6 +19,8 @@ public sealed class WarnOnLeaderboardCommandTests
         await command.RegisterWarningAsync(context, 0, null!);
 
         await interactionService.Received(1).IsCommandSentFromGuild(Arg.Any<CommandContext>());
-        await leaderboardService.DidNotReceiveWithAnyArgs().RegisterWarningAsync(default, default, default);
+        await leaderboardService
+            .DidNotReceiveWithAnyArgs()
+            .RegisterWarningAsync(default, default, default, default);
     }
 }

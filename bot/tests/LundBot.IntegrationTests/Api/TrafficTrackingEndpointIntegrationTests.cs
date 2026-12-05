@@ -6,7 +6,7 @@ namespace LundBot.IntegrationTests.Api;
 
 public sealed class TrafficTrackingEndpointIntegrationTests : ApiIntegrationTestBase
 {
-    private const string _visitorIp = "198.51.100.20";
+    private const string _visitorIp = "0.0.0.0";
     private const string _otherVisitorIp = "198.51.100.21";
 
     [Fact]

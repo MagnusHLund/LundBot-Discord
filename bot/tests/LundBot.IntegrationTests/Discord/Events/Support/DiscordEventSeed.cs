@@ -15,6 +15,8 @@ internal static class DiscordEventSeed
         host.Db.MemberJoinMessages.Add(
             new MemberJoinMessage
             {
+                GuildId = DiscordEventData.GuildId,
+                DiscordChannelId = DiscordEventData.ChannelId,
                 DiscordUserId = DiscordEventData.TargetId,
                 DiscordMessageId = DiscordEventData.MessageId,
             }
