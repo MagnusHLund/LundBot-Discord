@@ -36,7 +36,10 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Leaderboards
         {
             try
             {
-                return await _context.LeaderboardMessages.Where(l => l.LeaderboardId == leaderboardId).ToListAsync();
+                return await _context
+                    .LeaderboardMessages.AsNoTracking()
+                    .Where(l => l.LeaderboardId == leaderboardId)
+                    .ToListAsync();
             }
             catch (Exception ex)
             {

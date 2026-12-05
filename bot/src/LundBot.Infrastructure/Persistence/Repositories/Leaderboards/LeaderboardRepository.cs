@@ -19,9 +19,11 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Leaderboards
         {
             try
             {
-                var leaderboard = await _context.Leaderboards.FirstOrDefaultAsync(l =>
-                    l.DiscordChannelId == channelId && l.DiscordServerId == guildId
-                );
+                var leaderboard = await _context
+                    .Leaderboards.AsNoTracking()
+                    .FirstOrDefaultAsync(l =>
+                        l.DiscordChannelId == channelId && l.DiscordServerId == guildId
+                    );
 
                 return (leaderboard != null, leaderboard);
             }
@@ -109,9 +111,11 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Leaderboards
         {
             try
             {
-                Leaderboard? leaderboard = await _context.Leaderboards.FirstOrDefaultAsync(l =>
-                    l.DiscordServerId == guildId && l.LeaderboardType == LeaderboardTypeEnum.Invite
-                );
+                Leaderboard? leaderboard = await _context
+                    .Leaderboards.AsNoTracking()
+                    .FirstOrDefaultAsync(l =>
+                        l.DiscordServerId == guildId && l.LeaderboardType == LeaderboardTypeEnum.Invite
+                    );
                 return (leaderboard != null, leaderboard);
             }
             catch (Exception ex)
@@ -129,7 +133,10 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Leaderboards
         {
             try
             {
-                return await _context.Leaderboards.Where(l => l.DiscordServerId == guildId).ToListAsync();
+                return await _context
+                    .Leaderboards.AsNoTracking()
+                    .Where(l => l.DiscordServerId == guildId)
+                    .ToListAsync();
             }
             catch (Exception ex)
             {
