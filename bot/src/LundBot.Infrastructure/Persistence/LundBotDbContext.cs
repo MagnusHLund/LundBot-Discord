@@ -394,7 +394,7 @@ namespace LundBot.Infrastructure.Persistence
             string mySqlColumnType
         )
         {
-            // Apply MySQL/MariaDB-specific column types only when using the Pomelo provider.
+            // Apply MySQL/MariaDB-specific column types only when using a MySQL provider.
             // Tests use SQLite, which has different type mappings and does not support these
             // provider-specific declarations consistently.
 

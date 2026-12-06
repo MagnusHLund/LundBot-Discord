@@ -7,7 +7,7 @@ applyTo: '/bot/**'
 
 ## C# and .NET
 
-This project is written in .NET 10 with the latest C# version.
+This project is written in .NET 11 with the latest C# version.
 Prefer modern language features when they improve readability and maintainability.
 Do not use language features unavailable in the project's target framework.
 Do not use the latest language features, if they make the code less readable.
@@ -17,8 +17,6 @@ Prefer writing generic, reusable code. However it should not be over-engineered.
 Generally prefer using best practices and patterns that are widely accepted in the .NET community, unless there is a specific reason to deviate from them.
 
 Prefer using the built-in .NET libraries and features over third-party libraries, unless there is a specific reason to use a third-party library.
-
-## Priorities
 
 ## Priorities
 

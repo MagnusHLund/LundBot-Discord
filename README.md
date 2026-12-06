@@ -59,11 +59,10 @@ You will be prompted for the environment, which is either `dev` or `prod`.<br>
 Then you will be prompted for a migration name.<br>
 The script will then create a migration.<br>
 
+The project targets .NET 11. The migration script restores the pinned `dotnet-ef` tool from `bot/dotnet-tools.json`, so no global installation is needed.
+
 Note that you must have jq installed.
 `https://jqlang.org/download/`
-
-And obviously also dotnet-ef
-`dotnet tool install dotnet-ef` or `dotnet tool install --global dotnet-ef`
 
 ## Features
 

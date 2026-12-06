@@ -44,6 +44,7 @@ public sealed class CleanArchitectureTests
         [
             "Microsoft.EntityFrameworkCore",
             "Pomelo.",
+            "Microting.",
             "DSharpPlus",
             "LundBot.Infrastructure",
             "LundBot.Presentation",
@@ -89,7 +90,7 @@ public sealed class CleanArchitectureTests
     [Fact]
     public void Domain_does_not_reference_persistence_or_discord_frameworks()
     {
-        string[] forbiddenPrefixes = ["Microsoft.EntityFrameworkCore", "Pomelo.", "DSharpPlus"];
+        string[] forbiddenPrefixes = ["Microsoft.EntityFrameworkCore", "Pomelo.", "Microting.", "DSharpPlus"];
         string[] violations = _domainAssembly
             .GetReferencedAssemblies()
             .Where(reference => forbiddenPrefixes.Any(prefix => reference.Name?.StartsWith(prefix) == true))
