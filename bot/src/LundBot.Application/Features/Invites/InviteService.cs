@@ -39,27 +39,52 @@ namespace LundBot.Application.Features.Invites
                 // Discord does not provide a direct way to know who invited a user, so we have to compare the invite uses before and after the user joined.
                 var newInvites = await _discordGuildService.GetGuildInvitesAsync(guild.GuildId);
 
-                var oldInvites =
-                    _cacheService.Get<List<DiscordInviteDto>>(CacheKeys.GuildInvites(guild.GuildId))
-                    ?? new List<DiscordInviteDto>();
-
-                DiscordInviteDto? usedInvite = newInvites.FirstOrDefault(newInvite =>
-                    oldInvites.Any(oldInvite =>
-                        oldInvite.InviteCode == newInvite.InviteCode && newInvite.Uses > oldInvite.Uses
-                    )
+                List<DiscordInviteDto>? oldInvites = _cacheService.Get<List<DiscordInviteDto>>(
+                    CacheKeys.GuildInvites(guild.GuildId)
                 );
 
-                // Update cache
                 _cacheService.Set(CacheKeys.GuildInvites(guild.GuildId), newInvites.ToList());
 
-                if (usedInvite is null)
+                if (oldInvites is null)
                 {
                     _logger.Information(
-                        "User {UserName} ({UserId}) joined guild {GuildName} ({GuildId}) but no invite was used.",
+                        "Could not determine which invite was used for user {UserName} ({UserId}) joining guild {GuildName} ({GuildId}) because no previous invite snapshot exists.",
                         userJoined.Username,
                         userJoined.UserId,
                         guild.GuildName,
                         guild.GuildId
+                    );
+
+                    return false;
+                }
+
+                Dictionary<string, int> oldInviteUses = oldInvites.ToDictionary(
+                    oldInvite => oldInvite.InviteCode,
+                    oldInvite => oldInvite.Uses,
+                    StringComparer.Ordinal
+                );
+
+                DiscordInviteDto? usedInvite = newInvites.FirstOrDefault(newInvite =>
+                    newInvite.Uses > oldInviteUses.GetValueOrDefault(newInvite.InviteCode)
+                );
+
+                if (usedInvite is null)
+                {
+                    int newlyObservedInviteCount = newInvites.Count(newInvite =>
+                        !oldInviteUses.ContainsKey(newInvite.InviteCode)
+                    );
+                    int invitesWithUsesCount = newInvites.Count(newInvite => newInvite.Uses > 0);
+
+                    _logger.Information(
+                        "Could not find an invite use increase for user {UserName} ({UserId}) joining guild {GuildName} ({GuildId}); cached {CachedInviteCount} invites, fetched {FetchedInviteCount}, {NewlyObservedInviteCount} newly observed, and {InvitesWithUsesCount} with uses.",
+                        userJoined.Username,
+                        userJoined.UserId,
+                        guild.GuildName,
+                        guild.GuildId,
+                        oldInvites.Count,
+                        newInvites.Count,
+                        newlyObservedInviteCount,
+                        invitesWithUsesCount
                     );
 
                     return false;
