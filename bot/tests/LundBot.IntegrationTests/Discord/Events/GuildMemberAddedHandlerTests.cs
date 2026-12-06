@@ -59,6 +59,40 @@ public sealed class GuildMemberAddedHandlerTests : DiscordEventTestBase
     }
 
     [Fact]
+    public async Task Newly_created_used_invite_persists_inviter_score()
+    {
+        await DiscordEventSeed.InviteLeaderboardAsync(Host);
+        DiscordUserDto inviter = new DiscordUserDto(DiscordEventData.TargetId, "Inviter", null);
+        Host.Cache.Set(
+            LundBot.Application.Common.Caching.CacheKeys.GuildInvites(DiscordEventData.GuildId),
+            new List<DiscordInviteDto>()
+        );
+        Host.Guilds.GetGuildInvitesAsync(DiscordEventData.GuildId)
+            .Returns(new List<DiscordInviteDto> { new("new-invite", 1, inviter) });
+
+        await Host.Handler<GuildMemberAddedHandler>()
+            .HandleEventAsync(Host.Client, DiscordEventData.MemberAdded(Host.Client));
+
+        var score = await Host.ReadAsync(db => db.LeaderboardScores.SingleAsync());
+        Assert.Equal(DiscordEventData.TargetId, score.DiscordUserId);
+        Assert.Equal(1, score.Score);
+    }
+
+    [Fact]
+    public async Task Missing_invite_snapshot_does_not_add_score()
+    {
+        await DiscordEventSeed.InviteLeaderboardAsync(Host);
+        DiscordUserDto inviter = new DiscordUserDto(DiscordEventData.TargetId, "Inviter", null);
+        Host.Guilds.GetGuildInvitesAsync(DiscordEventData.GuildId)
+            .Returns(new List<DiscordInviteDto> { new("new-invite", 1, inviter) });
+
+        await Host.Handler<GuildMemberAddedHandler>()
+            .HandleEventAsync(Host.Client, DiscordEventData.MemberAdded(Host.Client));
+
+        Assert.Equal(0, await Host.ReadAsync(db => db.LeaderboardScores.CountAsync()));
+    }
+
+    [Fact]
     public async Task Invite_without_inviter_does_not_add_score()
     {
         await DiscordEventSeed.InviteLeaderboardAsync(Host);

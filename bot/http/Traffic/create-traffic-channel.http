@@ -1,0 +1,14 @@
+@LundBot_HostAddress = http://localhost:3000
+@Discord_GuildId = 123456789012345678
+@Discord_channelId = 123456789012345678
+@api_key = test
+
+POST {{LundBot_HostAddress}}/api/traffic/create-channel
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{api_key}}
+
+{
+    "guildId": {{Discord_GuildId}},
+    "channelId": {{Discord_channelId}}
+}

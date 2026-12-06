@@ -1,3 +1,4 @@
+using System.Globalization;
 using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Commands.Processors.SlashCommands.ArgumentModifiers;
 using DSharpPlus.Entities;
@@ -30,7 +31,9 @@ namespace LundBot.Presentation.Discord.Leaderboards.AutoCompletes
 
             IEnumerable<Leaderboard> leaderboards = await GetLeaderboardChoicesForGuildAsync(guildId.Value);
 
-            return leaderboards.Select(l => new DiscordAutoCompleteChoice(l.Title, l.DiscordChannelId));
+            return leaderboards.Select(l =>
+                new DiscordAutoCompleteChoice(l.Title, l.DiscordChannelId.ToString(CultureInfo.InvariantCulture))
+            );
         }
 
         private protected async Task<IEnumerable<Leaderboard>> GetLeaderboardChoicesForGuildAsync(
