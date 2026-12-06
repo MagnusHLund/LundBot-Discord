@@ -27,12 +27,13 @@ check_dependencies() {
         exit 1
     fi
 
-    if ! dotnet ef --version >/dev/null 2>&1; then
-        echo "ERROR: dotnet-ef is not installed."
-        echo "Install it with:"
-        echo "  dotnet tool install --global dotnet-ef"
-        echo "or:"
-        echo "  dotnet tool install dotnet-ef"
+    if ! (cd "$SCRIPT_DIR" && dotnet tool restore); then
+        echo "ERROR: Failed to restore the local .NET tools."
+        exit 1
+    fi
+
+    if ! (cd "$SCRIPT_DIR" && dotnet ef --version >/dev/null 2>&1); then
+        echo "ERROR: The pinned dotnet-ef tool is not available."
         exit 1
     fi
 
@@ -183,10 +184,13 @@ run_migrations() {
     export EF_CONNECTION_STRING="$CONNECTION_STRING"
 
     echo "Adding migration..."
-    dotnet ef migrations add "$MIGRATION_NAME" \
-        --project "$INFRASTRUCTURE_PROJECT" \
-        --startup-project "$PRESENTATION_PROJECT" \
-        --output-dir "$MIGRATION_OUTPUT_DIRECTORY"
+    (
+        cd "$SCRIPT_DIR"
+        dotnet ef migrations add "$MIGRATION_NAME" \
+            --project "$INFRASTRUCTURE_PROJECT" \
+            --startup-project "$PRESENTATION_PROJECT" \
+            --output-dir "$MIGRATION_OUTPUT_DIRECTORY"
+    )
 
     if [ $? -ne 0 ]; then
         echo "ERROR: Failed to add migration."
@@ -199,10 +203,13 @@ run_migrations() {
     fi
 
     echo "Updating database..."
-    dotnet ef database update \
-        --project "$INFRASTRUCTURE_PROJECT" \
-        --startup-project "$PRESENTATION_PROJECT" \
-        --connection "$CONNECTION_STRING"
+    (
+        cd "$SCRIPT_DIR"
+        dotnet ef database update \
+            --project "$INFRASTRUCTURE_PROJECT" \
+            --startup-project "$PRESENTATION_PROJECT" \
+            --connection "$CONNECTION_STRING"
+    )
 
     if [ $? -ne 0 ]; then
         echo "ERROR: Failed to update database."

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>LundBot.Infrastructure</RootNamespace>
@@ -10,31 +10,31 @@
 
   <!-- DSharpPlus packages -->
   <ItemGroup>
-    <PackageReference Include="DSharpPlus" Version="5.0.0-nightly-02602" />
-    <PackageReference Include="DSharpPlus.Commands" Version="5.0.0-nightly-02602" />
-    <PackageReference Include="DSharpPlus.Interactivity" Version="5.0.0-nightly-02602" />
+    <PackageReference Include="DSharpPlus" Version="5.0.0-nightly-02619" />
+    <PackageReference Include="DSharpPlus.Commands" Version="5.0.0-nightly-02619" />
+    <PackageReference Include="DSharpPlus.Interactivity" Version="5.0.0-nightly-02619" />
   </ItemGroup>
 
   <!-- Logging packages -->
   <ItemGroup>
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
   </ItemGroup>
 
   <!-- Entity Framework Core packages -->
   <ItemGroup>
-    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
-    <PackageReference Include="MySqlConnector" Version="2.6.1" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="11.0.0" />
+    <PackageReference Include="MySqlConnector" Version="3.0.0" />
 
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.18" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.18" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0" />
 
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.18">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0">
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         <PrivateAssets>all</PrivateAssets>
     </PackageReference>
 
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.18">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.0">
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         <PrivateAssets>all</PrivateAssets>
     </PackageReference>

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>LundBot.Presentation</RootNamespace>
@@ -9,13 +9,13 @@
 
   <!-- ASP.NET Core / API packages -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.10" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.Newtonsoft" Version="10.2.3" />
   </ItemGroup>
 
   <!-- Entity Framework Core tooling -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.18">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -24,14 +24,14 @@
   <!-- Logging packages -->
   <ItemGroup>
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
   </ItemGroup>
 
     <!-- DSharpPlus packages -->
   <ItemGroup>
-    <PackageReference Include="DSharpPlus" Version="5.0.0-nightly-02602" />
-    <PackageReference Include="DSharpPlus.Commands" Version="5.0.0-nightly-02602" />
-    <PackageReference Include="DSharpPlus.Interactivity" Version="5.0.0-nightly-02602" />
+    <PackageReference Include="DSharpPlus" Version="5.0.0-nightly-02619" />
+    <PackageReference Include="DSharpPlus.Commands" Version="5.0.0-nightly-02619" />
+    <PackageReference Include="DSharpPlus.Interactivity" Version="5.0.0-nightly-02619" />
   </ItemGroup>
 
   <!-- Project references -->
