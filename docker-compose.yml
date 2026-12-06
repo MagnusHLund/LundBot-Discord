@@ -5,8 +5,8 @@ services:
     container_name: lundbot-discord
     restart: unless-stopped
     volumes:
-      - ./bot/src/LundBot.Presentation/appsettings.json:/app/appsettings.json:ro
-      - ./bot/src/LundBot.Presentation/appsettings.Production.json:/app/appsettings.Production.json:ro
+      - ./bot/src/LundBot.Presentation/appsettings.json:/app/src/LundBot.Presentation/appsettings.json:ro
+      - ./bot/src/LundBot.Presentation/appsettings.Production.json:/app/src/LundBot.Presentation/appsettings.Production.json:ro
       - ./bot/Logs:/app/Logs
     ports:
       - 3000:65535

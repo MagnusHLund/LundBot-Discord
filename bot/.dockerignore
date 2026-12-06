@@ -12,3 +12,5 @@ README.md
 **/.idea/
 **/.vscode/
 **/Logs/
+**/appsettings.Development.json
+**/appsettings.Production.json
