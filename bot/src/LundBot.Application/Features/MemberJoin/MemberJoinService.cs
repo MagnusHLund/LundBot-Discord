@@ -124,7 +124,7 @@ namespace LundBot.Application.Features.MemberJoin
             return createdMessage is not null;
         }
 
-        public async Task RemoveWelcomeMessageAsync(ulong guildId, ulong discordMemberId)
+        public async Task<bool> RemoveWelcomeMessageAsync(ulong guildId, ulong discordMemberId)
         {
             _logger.Information(
                 "Removing welcome message for user {UserId} in guild {GuildId}",
@@ -144,7 +144,7 @@ namespace LundBot.Application.Features.MemberJoin
                     discordMemberId,
                     guildId
                 );
-                return;
+                return true;
             }
 
             DiscordChannelDto? welcomeChannel = await _discordChannelService.GetChannelAsync(
@@ -159,16 +159,27 @@ namespace LundBot.Application.Features.MemberJoin
                     discordMemberId,
                     guildId
                 );
-                return;
+                return false;
             }
 
-            await _messageService.DeleteMessageByIdAsync(welcomeMessage, welcomeChannel);
+            bool removed = await _messageService.DeleteMessageByIdAsync(welcomeMessage, welcomeChannel);
+            if (!removed)
+            {
+                _logger.Warning(
+                    "Failed to remove welcome message {MessageId} for user {UserId} in guild {GuildId}.",
+                    welcomeMessage.DiscordMessageId,
+                    discordMemberId,
+                    guildId
+                );
+                return false;
+            }
 
             _logger.Information(
                 "Welcome message removed for user {UserId} in guild {GuildId}",
                 discordMemberId,
                 guildId
             );
+            return true;
         }
 
         private async Task<List<DiscordStickerDto>> GetWelcomeStickersAsync()
