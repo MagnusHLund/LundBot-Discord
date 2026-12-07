@@ -1,3 +1,4 @@
+using LundBot.Application.Discord.Messages;
 using LundBot.Application.Discord.Roles;
 using LundBot.IntegrationTests.Discord.Events.Support;
 using LundBot.Presentation.Discord.Events;
@@ -21,6 +22,39 @@ public sealed class GuildMemberUpdatedHandlerTests : DiscordEventTestBase
         await Host
             .Moderation.Received(1)
             .KickMemberAsync(DiscordEventData.UserId, DiscordEventData.GuildId, "Onboarding rule");
+    }
+
+    [Fact]
+    public async Task Successful_role_kick_removes_member_welcome_message()
+    {
+        await Host.Handler<GuildMemberAddedHandler>()
+            .HandleEventAsync(Host.Client, DiscordEventData.MemberAdded(Host.Client));
+        await DiscordEventSeed.KickRoleAsync(Host);
+        Host.Moderation.KickMemberAsync(Arg.Any<ulong>(), Arg.Any<ulong>(), Arg.Any<string>()).Returns(true);
+        Host.Messages.GetMessageAsync(DiscordEventData.MessageId, DiscordEventData.ChannelId)
+            .Returns(new DiscordMessageDto(DiscordEventData.MessageId, DiscordEventData.ChannelId, 0, "Welcome"));
+        Host.Messages.DeleteMessageAsync(DiscordEventData.MessageId, DiscordEventData.ChannelId).Returns(true);
+
+        await Host.Handler<GuildMemberUpdatedHandler>()
+            .HandleEventAsync(Host.Client, DiscordEventData.MemberUpdated(Host.Client));
+
+        await Host.Messages.Received(1).DeleteMessageAsync(DiscordEventData.MessageId, DiscordEventData.ChannelId);
+        Assert.Equal(0, await Host.ReadAsync(db => db.MemberJoinMessages.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Failed_role_kick_does_not_remove_member_welcome_message()
+    {
+        await Host.Handler<GuildMemberAddedHandler>()
+            .HandleEventAsync(Host.Client, DiscordEventData.MemberAdded(Host.Client));
+        await DiscordEventSeed.KickRoleAsync(Host);
+        Host.Moderation.KickMemberAsync(Arg.Any<ulong>(), Arg.Any<ulong>(), Arg.Any<string>()).Returns(false);
+
+        await Host.Handler<GuildMemberUpdatedHandler>()
+            .HandleEventAsync(Host.Client, DiscordEventData.MemberUpdated(Host.Client));
+
+        await Host.Messages.DidNotReceive().DeleteMessageAsync(Arg.Any<ulong>(), Arg.Any<ulong>());
+        Assert.Equal(1, await Host.ReadAsync(db => db.MemberJoinMessages.CountAsync()));
     }
 
     [Fact]

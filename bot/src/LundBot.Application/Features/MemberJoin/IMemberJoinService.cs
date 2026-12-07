@@ -6,6 +6,6 @@ namespace LundBot.Application.Features.MemberJoin
     {
         Task<bool> HandleMemberJoinHiEventAsync(ulong senderUserId, ulong targetUserId, ulong channelId, ulong guildId);
         Task<bool> SendWelcomeMessageAsync(ulong guildId, DiscordMemberDto member);
-        Task RemoveWelcomeMessageAsync(ulong guildId, ulong discordMemberId);
+        Task<bool> RemoveWelcomeMessageAsync(ulong guildId, ulong discordMemberId);
     }
 }
