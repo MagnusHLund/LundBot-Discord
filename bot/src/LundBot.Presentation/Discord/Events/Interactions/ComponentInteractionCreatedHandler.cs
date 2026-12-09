@@ -1,7 +1,10 @@
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
+using LundBot.Application.Discord.Channels;
 using LundBot.Application.Discord.Members;
+using LundBot.Application.Discord.Roles;
+using LundBot.Application.Features.Interaction;
 using LundBot.Application.Features.MemberJoin;
 using LundBot.Presentation.Discord.Interactions;
 
@@ -12,18 +15,24 @@ namespace LundBot.Presentation.Discord.Events.Interactions
         private readonly IMemberJoinService _memberJoinService;
         private readonly IDiscordInteractionService _discordInteractionService;
         private readonly IDiscordMemberService _discordMemberService;
+        private readonly IDiscordChannelService _discordChannelService;
+        private readonly IDiscordRoleService _discordRoleService;
 
         private readonly ILogger _logger = Log.ForContext<ComponentInteractionCreatedHandler>();
 
         public ComponentInteractionCreatedHandler(
             IMemberJoinService memberJoinService,
             IDiscordInteractionService discordInteractionService,
-            IDiscordMemberService discordMemberService
+            IDiscordMemberService discordMemberService,
+            IDiscordChannelService discordChannelService,
+            IDiscordRoleService discordRoleService
         )
         {
             _memberJoinService = memberJoinService;
             _discordInteractionService = discordInteractionService;
             _discordMemberService = discordMemberService;
+            _discordChannelService = discordChannelService;
+            _discordRoleService = discordRoleService;
         }
 
         public async Task HandleEventAsync(DiscordClient sender, ComponentInteractionCreatedEventArgs eventArgs)
@@ -53,12 +62,37 @@ namespace LundBot.Presentation.Discord.Events.Interactions
 
         private async Task RunInteractionAsync(ComponentInteractionCreatedEventArgs eventArgs)
         {
-            var (interactionName, targetMember) = await ExtractInteractionDetails(eventArgs);
+            string[] interactionParts = eventArgs.Id.Split(':');
+            string interactionName = interactionParts[0] ?? eventArgs.Id;
+            ulong targetId = 0;
 
+            if (interactionParts.Length > 1)
+            {
+                if (!ulong.TryParse(interactionParts[1], out targetId))
+                {
+                    _logger.Error("Error parsing target ID from interaction: {InteractionId}", eventArgs.Id);
+
+                    await _discordInteractionService.SendResponseAsync(
+                        eventArgs.Interaction,
+                        "Unable to parse target ID.",
+                        true
+                    );
+
+                    return;
+                }
+            }
+
+            // TODO: Make this switch statement prettier and able to expand with new interactions easily
             switch (interactionName)
             {
                 case "memberJoin_hi":
-                    if (targetMember is null)
+                    object? targetMemberObject = await ExtractInteractionTarget(
+                        eventArgs,
+                        InteractionTargetsEnum.Member,
+                        targetId
+                    );
+
+                    if (targetMemberObject is not DiscordMemberDto targetMember)
                     {
                         await UnknownInteractionResponse(eventArgs);
                         return;
@@ -66,7 +100,7 @@ namespace LundBot.Presentation.Discord.Events.Interactions
 
                     await AuthorizeUserAndExecute(
                         eventArgs,
-                        targetMember!,
+                        targetMember,
                         async () =>
                         {
                             return await _memberJoinService.HandleMemberJoinHiEventAsync(
@@ -78,58 +112,119 @@ namespace LundBot.Presentation.Discord.Events.Interactions
                         }
                     );
                     break;
+                case "roleToggle":
+                    object? targetRole = await ExtractInteractionTarget(
+                        eventArgs,
+                        InteractionTargetsEnum.Role,
+                        targetId
+                    );
+
+                    if (targetRole is not DiscordRoleDto targetRoleDto)
+                    {
+                        await UnknownInteractionResponse(eventArgs);
+                        return;
+                    }
+
+                    if (eventArgs.Guild is null || eventArgs.User is null)
+                    {
+                        await _discordInteractionService.SendResponseAsync(
+                            eventArgs.Interaction,
+                            "Role buttons can only be used by server members.",
+                            true
+                        );
+                        return;
+                    }
+
+                    await eventArgs.Interaction.CreateResponseAsync(
+                        DiscordInteractionResponseType.DeferredMessageUpdate
+                    );
+
+                    try
+                    {
+                        bool alreadyHasRole = await _discordRoleService.DoesMemberHaveRoleAsync(
+                            eventArgs.User.Id,
+                            eventArgs.Guild.Id,
+                            targetRoleDto.RoleId
+                        );
+
+                        bool success = alreadyHasRole
+                            ? await _discordRoleService.RemoveRoleFromMemberAsync(
+                                eventArgs.Guild.Id,
+                                eventArgs.User.Id,
+                                targetRoleDto.RoleId
+                            )
+                            : await _discordRoleService.AssignRoleToMemberAsync(
+                                eventArgs.Guild.Id,
+                                eventArgs.User.Id,
+                                targetRoleDto.RoleId
+                            );
+
+                        await _discordInteractionService.SendFollowUpAsync(
+                            eventArgs.Interaction,
+                            success
+                                ? alreadyHasRole
+                                    ? $"The {targetRoleDto.Name} role has been removed."
+                                    : $"The {targetRoleDto.Name} role has been assigned."
+                                : "The role could not be changed. Please try again later.",
+                            true
+                        );
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Error(
+                            ex,
+                            "Failed to toggle role {RoleId} for member {MemberId} in guild {GuildId}.",
+                            targetRoleDto.RoleId,
+                            eventArgs.User.Id,
+                            eventArgs.Guild.Id
+                        );
+
+                        await _discordInteractionService.SendFollowUpAsync(
+                            eventArgs.Interaction,
+                            "The role could not be changed. Please try again later.",
+                            true
+                        );
+                    }
+                    break;
                 default:
                     await UnknownInteractionResponse(eventArgs);
                     break;
             }
         }
 
-        private async Task<(string interactionName, DiscordMemberDto? targetMember)> ExtractInteractionDetails(
-            ComponentInteractionCreatedEventArgs eventArgs
+        private async Task<object?> ExtractInteractionTarget(
+            ComponentInteractionCreatedEventArgs eventArgs,
+            InteractionTargetsEnum targetType,
+            ulong? id
         )
         {
-            string[] interactionParts = eventArgs.Id.Split(':');
-
-            string interactionName = interactionParts[0] ?? eventArgs.Id;
-            DiscordMemberDto? targetMember;
-
-            if (interactionParts.Length <= 1)
+            if (id is null || id == 0)
             {
-                return (interactionName, null);
-            }
-
-            if (!ulong.TryParse(interactionParts[1], out ulong userId))
-            {
-                _logger.Error("Error parsing target user ID from interaction: {InteractionId}", eventArgs.Id);
-
-                await _discordInteractionService.SendResponseAsync(
-                    eventArgs.Interaction,
-                    "Unable to parse target user ID.",
-                    true
-                );
-
-                return (interactionName, null);
+                _logger.Error("Error parsing target ID from interaction: {InteractionId}", eventArgs.Id);
+                return null;
             }
 
             try
             {
-                ulong guildId = eventArgs.Guild?.Id ?? 0;
-                targetMember = await _discordMemberService.GetMemberAsync(userId, guildId);
+                return targetType switch
+                {
+                    InteractionTargetsEnum.Member => await _discordMemberService.GetMemberAsync(
+                        id.Value,
+                        eventArgs.Guild?.Id ?? 0
+                    ),
+                    InteractionTargetsEnum.Role => await _discordRoleService.GetRoleAsync(
+                        id.Value,
+                        eventArgs.Guild?.Id ?? 0
+                    ),
+                    InteractionTargetsEnum.Channel => await _discordChannelService.GetChannelAsync(id.Value),
+                    _ => null,
+                };
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Error parsing target user ID from interaction: {InteractionId}", eventArgs.Id);
-
-                await _discordInteractionService.SendResponseAsync(
-                    eventArgs.Interaction,
-                    "Unable to fetch target user. The user might not still be in the server.",
-                    true
-                );
-
-                return (interactionName, null);
+                _logger.Error(ex, "Error fetching target from interaction: {InteractionId}", eventArgs.Id);
+                return null;
             }
-
-            return (interactionName, targetMember);
         }
 
         private async Task AuthorizeUserAndExecute(

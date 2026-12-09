@@ -39,10 +39,10 @@ namespace LundBot.Application
             services.AddScoped<IMemberJoinService, MemberJoinService>();
             services.AddScoped<IInviteService, InviteService>();
 
-            services.AddLeaderboardServices();
-
             services.AddScoped<IWebsiteTrafficService, WebsiteTrafficService>();
             services.AddScoped<IModerationActionService, ModerationActionService>();
+
+            services.AddLeaderboardServices();
 
             services.AddScoped(typeof(IMessageService<,,>), typeof(MessageService<,,>));
 
