@@ -4,7 +4,7 @@ using DSharpPlus.EventArgs;
 using LundBot.Application.Common.Caching;
 using LundBot.Application.Discord.Guilds;
 
-namespace LundBot.Presentation.Discord.Events
+namespace LundBot.Presentation.Discord.Events.Guilds
 {
     public sealed class GuildDownloadCompletedHandler : IEventHandler<GuildDownloadCompletedEventArgs>
     {

@@ -1,7 +1,7 @@
 using DSharpPlus;
 using DSharpPlus.Commands.EventArgs;
 
-namespace LundBot.Presentation.Discord.Events
+namespace LundBot.Presentation.Discord.Events.Bot
 {
     public sealed class CommandExecutedHandler : IEventHandler<CommandExecutedEventArgs>
     {

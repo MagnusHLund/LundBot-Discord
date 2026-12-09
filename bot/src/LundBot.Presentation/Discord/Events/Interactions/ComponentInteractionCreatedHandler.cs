@@ -5,7 +5,7 @@ using LundBot.Application.Discord.Members;
 using LundBot.Application.Features.MemberJoin;
 using LundBot.Presentation.Discord.Interactions;
 
-namespace LundBot.Presentation.Discord.Events
+namespace LundBot.Presentation.Discord.Events.Interactions
 {
     public sealed class ComponentInteractionCreatedHandler : IEventHandler<ComponentInteractionCreatedEventArgs>
     {
