@@ -2,7 +2,7 @@ using DSharpPlus.Entities;
 using LundBot.Application.Discord.Members;
 using LundBot.Application.Discord.Messages;
 using LundBot.IntegrationTests.Discord.Events.Support;
-using LundBot.Presentation.Discord.Events;
+using LundBot.Presentation.Discord.Events.Interactions;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using Serilog.Events;
