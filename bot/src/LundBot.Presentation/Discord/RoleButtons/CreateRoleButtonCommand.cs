@@ -27,7 +27,7 @@ namespace LundBot.Presentation.Discord.RoleButtons
         [RequirePermissions(DiscordPermission.Administrator)]
         public async Task AddRoleAssignmentButtonAsync(
             CommandContext context,
-            [Parameter("message link")]
+            [Parameter("message_link")]
             [Description("The link to the message that the button will be attached to.")]
                 DiscordMessage message,
             [Parameter("label")]

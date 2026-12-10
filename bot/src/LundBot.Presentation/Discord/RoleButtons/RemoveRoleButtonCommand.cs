@@ -26,7 +26,7 @@ namespace LundBot.Presentation.Discord.RoleButtons
         [RequirePermissions(DiscordPermission.Administrator)]
         public async Task RemoveRoleAssignmentButtonAsync(
             CommandContext context,
-            [Parameter("message link")]
+            [Parameter("message_link")]
             [Description("The link to the message that the button will be removed from.")]
                 DiscordMessage message,
             [Parameter("role")] [Description("The role assigned by the button to remove.")] DiscordRole role
