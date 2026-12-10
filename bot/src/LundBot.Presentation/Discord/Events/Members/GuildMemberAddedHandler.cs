@@ -5,7 +5,7 @@ using LundBot.Application.Discord.Members;
 using LundBot.Application.Features.Invites;
 using LundBot.Application.Features.MemberJoin;
 
-namespace LundBot.Presentation.Discord.Events
+namespace LundBot.Presentation.Discord.Events.Members
 {
     public sealed class GuildMemberAddedHandler : IEventHandler<GuildMemberAddedEventArgs>
     {

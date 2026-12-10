@@ -3,7 +3,7 @@ using DSharpPlus.EventArgs;
 using LundBot.Application.Discord.Bot;
 using LundBot.Application.Discord.Members;
 
-namespace LundBot.Presentation.Discord.Events
+namespace LundBot.Presentation.Discord.Events.Bot
 {
     public sealed class SessionCreatedHandler : IEventHandler<SessionCreatedEventArgs>
     {

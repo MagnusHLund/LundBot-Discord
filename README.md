@@ -191,7 +191,7 @@ Endpoints gets authenticated with an api-key, which is set in `appsettings.Produ
 When calling the endpoint, you must add the `Authorization` header.
 
 [Refer to the http files](/bot/http/). To make production API calls, create a file called `name.prod.http`. Replace the "name" part with the actual name.
-For example `health.prod.http`. These files are gitignored.
+For example `health.prod.http`. These files are gitignored. `name.dev.http` is also gitignored.
 
 The endpoint sections are just short descriptions. To see how to actually call the API, refer to the http files linked above.
 

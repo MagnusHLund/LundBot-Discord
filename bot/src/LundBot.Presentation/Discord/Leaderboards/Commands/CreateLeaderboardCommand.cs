@@ -29,7 +29,7 @@ namespace LundBot.Presentation.Discord.Leaderboards.Commands
         [RequirePermissions(DiscordPermission.Administrator)]
         public async Task CreateLeaderboardAsync(
             CommandContext context,
-            [Parameter("Channel")]
+            [Parameter("channel")]
             [Description("The Channel that the leaderboard will use")]
             [ChannelTypes(DiscordChannelType.Text)]
                 DiscordChannel channel,

@@ -4,7 +4,7 @@ using LundBot.Application.Discord.Roles;
 using LundBot.Application.Features.MemberJoin;
 using LundBot.Application.Features.Moderation;
 
-namespace LundBot.Presentation.Discord.Events
+namespace LundBot.Presentation.Discord.Events.Members
 {
     public sealed class GuildMemberUpdatedHandler : IEventHandler<GuildMemberUpdatedEventArgs>
     {

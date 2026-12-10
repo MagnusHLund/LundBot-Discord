@@ -61,10 +61,9 @@ public sealed class RemoveLeaderboardCommandTests
 
         await interactionService
             .Received(1)
-            .SendResponseAsync(
+            .EditResponseAsync(
                 Arg.Any<CommandContext>(),
-                $"Leaderboard removed successfully from <#{_channelId}>.",
-                true
+                $"Leaderboard removed successfully from <#{_channelId}>."
             );
     }
 
@@ -81,10 +80,9 @@ public sealed class RemoveLeaderboardCommandTests
 
         await interactionService
             .Received(1)
-            .SendResponseAsync(
+            .EditResponseAsync(
                 Arg.Any<CommandContext>(),
-                "An error occurred while processing your command. Please try again later.",
-                true
+                "An error occurred while processing your command. Please try again later."
             );
     }
 
@@ -103,10 +101,9 @@ public sealed class RemoveLeaderboardCommandTests
 
         await interactionService
             .Received(1)
-            .SendResponseAsync(
+            .EditResponseAsync(
                 Arg.Any<CommandContext>(),
-                "An error occurred while processing your command. Please try again later.",
-                true
+                "An error occurred while processing your command. Please try again later."
             );
     }
 }

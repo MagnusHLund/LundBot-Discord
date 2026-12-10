@@ -3,7 +3,7 @@ using DSharpPlus.EventArgs;
 using LundBot.Application.Common.Bot;
 using LundBot.Application.Discord.Guilds;
 
-namespace LundBot.Presentation.Discord.Events
+namespace LundBot.Presentation.Discord.Events.Guilds
 {
     public sealed class GuildCreatedHandler : IEventHandler<GuildCreatedEventArgs>
     {

@@ -54,17 +54,26 @@ namespace LundBot.Presentation.Discord.Bot
         {
             try
             {
+                if (!await _discordInteractionService.DeferResponseAsync(context))
+                {
+                    _logger.Error("Failed to defer response for command {CommandName}.", context.Command?.Name);
+                    return;
+                }
+
                 bool success = await action();
-                await SendResponseAsync(context, success ? successMessage : failureMessage);
+                await _discordInteractionService.EditResponseAsync(
+                    context,
+                    success ? successMessage : failureMessage
+                );
             }
             catch (CommandException ex)
             {
-                await SendResponseAsync(context, ex.GetMessage());
+                await _discordInteractionService.EditResponseAsync(context, ex.GetMessage());
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Unhandled error while executing command {CommandName}", context.Command.Name);
-                await SendResponseAsync(
+                _logger.Error(ex, "Unhandled error while executing command {CommandName}", context.Command?.Name);
+                await _discordInteractionService.EditResponseAsync(
                     context,
                     "An error occurred while processing your command. Please try again later."
                 );
@@ -79,26 +88,33 @@ namespace LundBot.Presentation.Discord.Bot
         {
             try
             {
+                if (!await _discordInteractionService.DeferResponseAsync(context))
+                {
+                    _logger.Error("Failed to defer response for command {CommandName}.", context.Command?.Name);
+                    return;
+                }
+
                 bool success = await action();
 
                 if (!success)
                 {
-                    await SendResponseAsync(
+                    await _discordInteractionService.EditResponseAsync(
                         context,
                         "An error occurred while processing your command. Please try again later."
                     );
                     return;
                 }
 
-                await SendResponseAsync(context, successMessage);
+                await _discordInteractionService.EditResponseAsync(context, successMessage);
             }
             catch (CommandException ex)
             {
-                await SendResponseAsync(context, ex.GetMessage());
+                await _discordInteractionService.EditResponseAsync(context, ex.GetMessage());
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                await SendResponseAsync(
+                _logger.Error(ex, "Unhandled error while executing command {CommandName}", context.Command?.Name);
+                await _discordInteractionService.EditResponseAsync(
                     context,
                     "An error occurred while processing your command. Please try again later."
                 );

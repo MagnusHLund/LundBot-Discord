@@ -7,7 +7,11 @@ namespace LundBot.Infrastructure.Discord.Roles.Mappings
     {
         public static DiscordRoleDto Map(DiscordRole role)
         {
-            return new DiscordRoleDto(role.Id, role.Name);
+            return new DiscordRoleDto(
+                role.Id,
+                role.Name,
+                role.Permissions.HasPermission(DiscordPermission.Administrator)
+            );
         }
     }
 }

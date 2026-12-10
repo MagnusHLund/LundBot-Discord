@@ -7,6 +7,10 @@ namespace LundBot.Presentation.Discord.Interactions
     {
         ValueTask<bool> IsCommandSentFromGuild(CommandContext context);
 
+        Task<bool> DeferResponseAsync(CommandContext context);
+
+        Task<bool> EditResponseAsync(CommandContext context, string message);
+
         Task<bool> SendResponseAsync(CommandContext context, string message, bool showOnlyToUser = true);
 
         Task<bool> SendResponseAsync(DiscordInteraction interaction, string message, bool showOnlyToUser = true);

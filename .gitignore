@@ -248,3 +248,4 @@ _Pvt_Extensions
 
 # Production http files
 **/http/**/*.prod.http
+**/http/**/*.dev.http

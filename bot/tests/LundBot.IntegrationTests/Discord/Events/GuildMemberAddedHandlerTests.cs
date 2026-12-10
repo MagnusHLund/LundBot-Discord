@@ -4,7 +4,7 @@ using LundBot.Application.Discord.Invites;
 using LundBot.Application.Discord.Messages;
 using LundBot.Application.Discord.Users;
 using LundBot.IntegrationTests.Discord.Events.Support;
-using LundBot.Presentation.Discord.Events;
+using LundBot.Presentation.Discord.Events.Members;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using Xunit;

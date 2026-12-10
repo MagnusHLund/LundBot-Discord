@@ -1,7 +1,7 @@
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.EventArgs;
 using LundBot.IntegrationTests.Discord.Events.Support;
-using LundBot.Presentation.Discord.Events;
+using LundBot.Presentation.Discord.Events.Bot;
 using NSubstitute;
 using Serilog.Events;
 using Xunit;
