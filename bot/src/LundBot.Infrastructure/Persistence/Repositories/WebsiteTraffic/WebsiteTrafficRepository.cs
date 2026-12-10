@@ -48,7 +48,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic
 
                 if (rowsAffected == 0)
                 {
-                    _logger.Warning("No website visit found for user. Cannot register invite link click.");
+                    _logger.Debug("No website visit found for user. Cannot register invite link click.");
                     return false;
                 }
 
@@ -81,7 +81,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic
             }
             catch (DbUpdateException ex) when (DatabaseUtils.IsUniqueConstraintViolation(ex))
             {
-                _logger.Warning("Ip has already been registered");
+                _logger.Debug("IP address has already been registered for website traffic.");
                 return false;
             }
             catch (Exception ex)

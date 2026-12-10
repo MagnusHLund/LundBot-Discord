@@ -132,7 +132,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.MemberJoin
 
                 if (message is null)
                 {
-                    _logger.Warning(
+                    _logger.Debug(
                         "No MemberJoinMessage found for DiscordUserId {DiscordUserId} in guild {GuildId}",
                         joinedUserId,
                         guildId

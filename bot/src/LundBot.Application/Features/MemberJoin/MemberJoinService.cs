@@ -39,13 +39,13 @@ namespace LundBot.Application.Features.MemberJoin
 
         public async Task<bool> SendWelcomeMessageAsync(ulong guildId, DiscordMemberDto member)
         {
-            _logger.Information("Sending welcome message for user {UserId} in guild {GuildId}", member.UserId, guildId);
+            _logger.Debug("Sending welcome message for user {UserId} in guild {GuildId}", member.UserId, guildId);
 
             DiscordChannelDto? systemChannel = await _discordChannelService.GetSystemChannelAsync(guildId);
 
             if (systemChannel is null)
             {
-                _logger.Warning("No system channel found for guild {GuildId}", guildId);
+                _logger.Debug("No system channel found for guild {GuildId}", guildId);
                 return false;
             }
 
@@ -75,7 +75,7 @@ namespace LundBot.Application.Features.MemberJoin
                 return false;
             }
 
-            _logger.Information("Welcome message sent for user {UserId} in guild {GuildId}", member.UserId, guildId);
+            _logger.Debug("Welcome message sent for user {UserId} in guild {GuildId}", member.UserId, guildId);
             return true;
         }
 
@@ -126,7 +126,7 @@ namespace LundBot.Application.Features.MemberJoin
 
         public async Task<bool> RemoveWelcomeMessageAsync(ulong guildId, ulong discordMemberId)
         {
-            _logger.Information(
+            _logger.Debug(
                 "Removing welcome message for user {UserId} in guild {GuildId}",
                 discordMemberId,
                 guildId
@@ -139,7 +139,7 @@ namespace LundBot.Application.Features.MemberJoin
 
             if (welcomeMessage is null)
             {
-                _logger.Warning(
+                _logger.Debug(
                     "No welcome message found for user {UserId} in guild {GuildId}; nothing to remove.",
                     discordMemberId,
                     guildId
@@ -174,7 +174,7 @@ namespace LundBot.Application.Features.MemberJoin
                 return false;
             }
 
-            _logger.Information(
+            _logger.Debug(
                 "Welcome message removed for user {UserId} in guild {GuildId}",
                 discordMemberId,
                 guildId

@@ -35,7 +35,7 @@ namespace LundBot.Presentation.Discord.Leaderboards.BackgroundServices
                 using var scope = _scopeFactory.CreateScope();
                 var leaderboardService = scope.ServiceProvider.GetRequiredService<ILeaderboardService>();
 
-                _logger.Information(
+                _logger.Debug(
                     "Processing leaderboard update job for leaderboard ID {LeaderboardId}...",
                     job.Leaderboard.Id
                 );

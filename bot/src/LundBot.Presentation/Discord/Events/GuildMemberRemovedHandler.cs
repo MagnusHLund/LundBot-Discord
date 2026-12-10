@@ -27,7 +27,7 @@ namespace LundBot.Presentation.Discord.Events
 
             if (!notified)
             {
-                _logger.Warning(
+                _logger.Debug(
                     "Member-leave notification could not be sent for user {UserId} in guild {GuildId}.",
                     eventArgs.Member.Id,
                     eventArgs.Guild.Id

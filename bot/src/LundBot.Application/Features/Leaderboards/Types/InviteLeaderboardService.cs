@@ -55,7 +55,7 @@ namespace LundBot.Application.Features.Leaderboards.Types
                 || await _discordRoleService.IsMemberABotAsync(userInvitedBy.UserId, guild.GuildId)
             )
             {
-                _logger.Information(
+                _logger.Debug(
                     "User {UserInvitedById} is either the owner or a bot in guild {GuildId}, skipping registration of user {UserJoinedId}",
                     userInvitedBy.UserId,
                     guild.GuildId,
@@ -70,7 +70,7 @@ namespace LundBot.Application.Features.Leaderboards.Types
 
             if (!leaderboardExists)
             {
-                _logger.Information(
+                _logger.Debug(
                     "No invite leaderboard exists in guild {GuildId}, skipping registration of user {UserJoinedId}",
                     guild.GuildId,
                     userJoined.UserId
@@ -82,7 +82,7 @@ namespace LundBot.Application.Features.Leaderboards.Types
 
             if (!wasScoreAdded)
             {
-                _logger.Information(
+                _logger.Debug(
                     "User {UserJoinedId} has already been invited by {UserInvitedById} on the invite leaderboard in guild {GuildId}, skipping registration",
                     userJoined.UserId,
                     userInvitedBy.UserId,

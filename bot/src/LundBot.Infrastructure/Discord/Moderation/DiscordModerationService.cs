@@ -25,7 +25,7 @@ namespace LundBot.Infrastructure.Discord.Moderation
 
                 if (member.IsPending == true)
                 {
-                    _logger.Information(
+                    _logger.Debug(
                         "Member {MemberId} is completing onboarding in guild {GuildId}; skipping kick.",
                         memberId,
                         guildId

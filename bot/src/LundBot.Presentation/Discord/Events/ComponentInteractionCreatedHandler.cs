@@ -28,7 +28,7 @@ namespace LundBot.Presentation.Discord.Events
 
         public async Task HandleEventAsync(DiscordClient sender, ComponentInteractionCreatedEventArgs eventArgs)
         {
-            _logger.Information(
+            _logger.Debug(
                 "Component interaction created: {CustomId} by {User} in Guild={Guild}",
                 eventArgs.Id,
                 eventArgs.User?.Username,

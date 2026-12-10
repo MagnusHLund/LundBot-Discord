@@ -39,7 +39,7 @@ namespace LundBot.Infrastructure.Discord.Roles
 
         public async Task<bool> DoesMemberHaveRoleAsync(ulong memberId, ulong guildId, ulong roleId)
         {
-            _logger.Information(
+            _logger.Debug(
                 "Checking if member {MemberId} has role {RoleId} in guild {GuildId}...",
                 memberId,
                 roleId,
@@ -68,7 +68,7 @@ namespace LundBot.Infrastructure.Discord.Roles
 
         public async Task<bool> IsMemberAdministratorAsync(ulong memberId, ulong guildId)
         {
-            _logger.Information(
+            _logger.Debug(
                 "Checking if member with ID {MemberId} is an admin in guild {GuildId}...",
                 memberId,
                 guildId
@@ -95,7 +95,7 @@ namespace LundBot.Infrastructure.Discord.Roles
 
         public async Task<bool> IsMemberOwnerAsync(ulong memberId, ulong guildId)
         {
-            _logger.Information(
+            _logger.Debug(
                 "Checking if member with ID {MemberId} is the owner of guild {GuildId}...",
                 memberId,
                 guildId
@@ -136,7 +136,7 @@ namespace LundBot.Infrastructure.Discord.Roles
 
         public async Task<bool> IsMemberABotAsync(ulong memberId, ulong guildId)
         {
-            _logger.Information(
+            _logger.Debug(
                 "Checking if member with ID {MemberId} is a bot in guild {GuildId}...",
                 memberId,
                 guildId

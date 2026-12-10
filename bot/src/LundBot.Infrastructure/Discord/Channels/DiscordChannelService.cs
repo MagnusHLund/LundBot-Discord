@@ -18,7 +18,7 @@ namespace LundBot.Infrastructure.Discord.Channels
 
         public async Task<DiscordChannelDto?> GetChannelAsync(ulong channelId)
         {
-            _logger.Information("Getting channel with ID {ChannelId}...", channelId);
+            _logger.Debug("Getting channel with ID {ChannelId}...", channelId);
 
             try
             {
@@ -34,7 +34,7 @@ namespace LundBot.Infrastructure.Discord.Channels
 
         public async Task<DiscordChannelDto?> GetSystemChannelAsync(ulong guildId)
         {
-            _logger.Information("Fetching system channel for guild {GuildId}...", guildId);
+            _logger.Debug("Fetching system channel for guild {GuildId}...", guildId);
 
             try
             {
