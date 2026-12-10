@@ -39,11 +39,7 @@ namespace LundBot.Presentation.Discord.InfiniteWarfare.Maps
             catch (Exception ex)
             {
                 _logger.Error(ex, "An error occurred while selecting a random map.");
-                await SendResponseAsync(
-                    context,
-                    "An error occurred while selecting a random map.",
-                    showOnlyToUser
-                );
+                await SendResponseAsync(context, "An error occurred while selecting a random map.");
                 return;
             }
 
