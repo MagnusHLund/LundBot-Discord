@@ -91,6 +91,15 @@ internal static class DiscordEventData
         return member;
     }
 
+    public static DiscordRole AddRole(DiscordClient client, ulong roleId = RoleId, string name = "Onboarding")
+    {
+        DiscordRole role = Create<DiscordRole>();
+        Set(role, "Id", roleId);
+        Set(role, "Name", name);
+        Field<ConcurrentDictionary<ulong, DiscordRole>>(client.Guilds[GuildId], "roles")[roleId] = role;
+        return role;
+    }
+
     private static DiscordUser User(ulong id)
     {
         var user = Create<DiscordUser>();

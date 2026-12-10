@@ -56,7 +56,13 @@ internal static class DiscordCommandTestDoubles
         return channel;
     }
 
-    public static DiscordMessage CreateMessage(CommandContext context, DiscordClient client, bool authoredByBot)
+    public static DiscordMessage CreateMessage(
+        CommandContext context,
+        DiscordClient client,
+        bool authoredByBot,
+        ulong messageId = 1531717575338102918,
+        DiscordChannel? channel = null
+    )
     {
         DiscordUser author = client.CurrentUser;
         if (!authoredByBot)
@@ -67,8 +73,8 @@ internal static class DiscordCommandTestDoubles
         }
 
         DiscordMessage message = DiscordEventData.Create<DiscordMessage>();
-        DiscordEventData.Set(message, "Id", 1531717575338102918UL);
-        DiscordEventData.Set(message, "Channel", context.Channel);
+        DiscordEventData.Set(message, "Id", messageId);
+        DiscordEventData.Set(message, "Channel", channel ?? context.Channel);
         DiscordEventData.Set(message, "Author", author);
         return message;
     }

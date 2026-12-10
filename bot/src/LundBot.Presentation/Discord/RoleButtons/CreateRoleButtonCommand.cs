@@ -59,6 +59,13 @@ namespace LundBot.Presentation.Discord.RoleButtons
                 return;
             }
 
+            label = label.Trim();
+            if (string.IsNullOrWhiteSpace(label) || label.Length > 80)
+            {
+                await SendResponseAsync(context, "The button label must contain between 1 and 80 characters.");
+                return;
+            }
+
             if (
                 role.Id == guild.Id
                 || role.IsManaged
@@ -79,13 +86,6 @@ namespace LundBot.Presentation.Discord.RoleButtons
             if (role.Position >= botMember.Roles.Max(botRole => botRole.Position))
             {
                 await SendResponseAsync(context, "The role must be below the bot's highest role.");
-                return;
-            }
-
-            label = label.Trim();
-            if (string.IsNullOrWhiteSpace(label) || label.Length > 80)
-            {
-                await SendResponseAsync(context, "The button label must contain between 1 and 80 characters.");
                 return;
             }
 

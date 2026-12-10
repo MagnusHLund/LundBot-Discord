@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using DSharpPlus;
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.ContextChecks;
 using DSharpPlus.Entities;
@@ -9,8 +10,16 @@ namespace LundBot.Presentation.Discord.RoleButtons
 {
     public sealed class RemoveRoleButtonCommand : AbstractBaseCommand
     {
-        public RemoveRoleButtonCommand(IDiscordInteractionService discordInteractionService)
-            : base(discordInteractionService) { }
+        private readonly DiscordClient _discordClient;
+
+        public RemoveRoleButtonCommand(
+            IDiscordInteractionService discordInteractionService,
+            DiscordClient discordClient
+        )
+            : base(discordInteractionService)
+        {
+            _discordClient = discordClient;
+        }
 
         [Command("remove-role-assignment-button")]
         [Description("Removes a role assignment button from an existing message.")]
@@ -36,7 +45,7 @@ namespace LundBot.Presentation.Discord.RoleButtons
                 return;
             }
 
-            if (message.Author?.Id != context.Client.CurrentUser.Id)
+            if (message.Author?.Id != _discordClient.CurrentUser.Id)
             {
                 await SendResponseAsync(
                     context,
