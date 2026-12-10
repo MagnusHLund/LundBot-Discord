@@ -21,11 +21,14 @@ namespace LundBot.Presentation.Discord.InfiniteWarfare.Maps
             _randomMapService = randomMapService;
         }
 
-        // TODO: We could make this have a parameter for if the message should be shown only to the user.
-
         [Command("random-map")]
         [Description("Selects a random map from the list of maps.")]
-        public async Task RandomMapAsync(CommandContext context)
+        public async Task RandomMapAsync(
+            CommandContext context,
+            [Parameter("only-you")]
+            [Description("Whether the response is visible only to you. Defaults to true.")]
+                bool showOnlyToUser = true
+        )
         {
             string randomMap;
 
@@ -36,11 +39,15 @@ namespace LundBot.Presentation.Discord.InfiniteWarfare.Maps
             catch (Exception ex)
             {
                 _logger.Error(ex, "An error occurred while selecting a random map.");
-                await SendResponseAsync(context, "An error occurred while selecting a random map.");
+                await SendResponseAsync(
+                    context,
+                    "An error occurred while selecting a random map.",
+                    showOnlyToUser
+                );
                 return;
             }
 
-            await SendResponseAsync(context, $"Random map: {randomMap}");
+            await SendResponseAsync(context, $"Random map: {randomMap}", showOnlyToUser);
         }
     }
 }
