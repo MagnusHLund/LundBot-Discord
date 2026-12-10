@@ -229,6 +229,7 @@ These endpoints are related to events that happen on the [community's website](h
 
 When either of the 2 endpoints are being executed, a discord message is being updated, to display the data for administrators.
 The channel to use is configured in the `appsettings.Production.json` and `appsettings.Development.json` files.
+The visitor IP is read from Cloudflare's `CF-Connecting-IP` header when it contains a valid IP address; otherwise, the request connection IP is used. Keep the API origin inaccessible directly so callers cannot spoof this header.
 
 #### Visit endpoint
 
