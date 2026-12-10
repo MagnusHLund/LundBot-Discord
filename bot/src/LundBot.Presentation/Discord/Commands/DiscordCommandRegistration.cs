@@ -70,7 +70,7 @@ namespace LundBot.Presentation.Discord.Commands
                 commands.AddCommands<WarnOnLeaderboardCommand>();
                 commands.AddCommands<RemoveLeaderboardCommand>();
                 commands.AddCommands<UpvoteUserOnLeaderboardCommand>();
-                commands.AddCommands<AddRoleButtonCommand>();
+                commands.AddCommands<CreateRoleButtonCommand>();
                 commands.AddCommands<RemoveRoleButtonCommand>();
                 commands.AddCommands<PostMessageCommand>();
                 commands.AddCommands<EditMessageCommand>();
@@ -85,7 +85,7 @@ namespace LundBot.Presentation.Discord.Commands
             commands.AddCommands<WarnOnLeaderboardCommand>(guildId.Value);
             commands.AddCommands<RemoveLeaderboardCommand>(guildId.Value);
             commands.AddCommands<UpvoteUserOnLeaderboardCommand>(guildId.Value);
-            commands.AddCommands<AddRoleButtonCommand>(guildId.Value);
+            commands.AddCommands<CreateRoleButtonCommand>(guildId.Value);
             commands.AddCommands<RemoveRoleButtonCommand>(guildId.Value);
             commands.AddCommands<PostMessageCommand>(guildId.Value);
             commands.AddCommands<EditMessageCommand>(guildId.Value);

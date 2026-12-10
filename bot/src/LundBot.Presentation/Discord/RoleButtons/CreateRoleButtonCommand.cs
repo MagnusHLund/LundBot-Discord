@@ -9,11 +9,14 @@ using LundBot.Presentation.Discord.Interactions;
 
 namespace LundBot.Presentation.Discord.RoleButtons
 {
-    public sealed class AddRoleButtonCommand : AbstractBaseCommand
+    public sealed class CreateRoleButtonCommand : AbstractBaseCommand
     {
         private readonly DiscordClient _discordClient;
 
-        public AddRoleButtonCommand(IDiscordInteractionService discordInteractionService, DiscordClient discordClient)
+        public CreateRoleButtonCommand(
+            IDiscordInteractionService discordInteractionService,
+            DiscordClient discordClient
+        )
             : base(discordInteractionService)
         {
             _discordClient = discordClient;

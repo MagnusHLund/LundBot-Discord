@@ -21,7 +21,7 @@ public sealed class DiscordCommandRegistrationTests
             typeof(WarnOnLeaderboardCommand),
             typeof(RandomMapCommand),
             typeof(PingCommand),
-            typeof(AddRoleButtonCommand),
+            typeof(CreateRoleButtonCommand),
             typeof(RemoveRoleButtonCommand),
             typeof(PostMessageCommand),
             typeof(EditMessageCommand),
