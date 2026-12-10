@@ -100,6 +100,12 @@ namespace LundBot.Presentation.Api.Traffic
                 return $"{random.Next(1, 256)}.{random.Next(0, 256)}.{random.Next(0, 256)}.{random.Next(1, 255)}";
             }
 
+            string cloudflareIpAddress = request.Headers["CF-Connecting-IP"].ToString();
+            if (IPAddress.TryParse(cloudflareIpAddress, out IPAddress? cloudflareIp))
+            {
+                return cloudflareIp.ToString();
+            }
+
             IPAddress? remoteIp = request.HttpContext.Connection.RemoteIpAddress;
             if (remoteIp != null)
             {

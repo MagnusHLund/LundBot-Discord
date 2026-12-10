@@ -55,6 +55,28 @@ public sealed class TrafficTrackingEndpointIntegrationTests : ApiIntegrationTest
     }
 
     [Fact]
+    public async Task Visit_uses_cloudflare_connecting_ip_instead_of_proxy_ip()
+    {
+        int trafficChannelId = await ApiTestData.SeedTrafficChannelAsync(
+            Host,
+            ApiTestIds.GuildId,
+            ApiTestIds.ChannelId
+        );
+        using HttpRequestMessage initialRequest = CreateTrafficRequest("/api/traffic/visit", _visitorIp);
+        using HttpResponseMessage initialResponse = await Host.Client.SendAsync(initialRequest);
+        using HttpRequestMessage cloudflareRequest = CreateTrafficRequest("/api/traffic/visit", _otherVisitorIp);
+        cloudflareRequest.Headers.Add("CF-Connecting-IP", _otherVisitorIp);
+
+        using HttpResponseMessage cloudflareResponse = await Host.Client.SendAsync(cloudflareRequest);
+
+        int visits = await ApiTestData.CountWebsiteVisitsAsync(Host, trafficChannelId);
+
+        Assert.Equal(HttpStatusCode.NoContent, initialResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, cloudflareResponse.StatusCode);
+        Assert.Equal(2, visits);
+    }
+
+    [Fact]
     public async Task Visit_rejects_invalid_guild_id()
     {
         using HttpResponseMessage response = await Host.Client.PostAsJsonAsync(
