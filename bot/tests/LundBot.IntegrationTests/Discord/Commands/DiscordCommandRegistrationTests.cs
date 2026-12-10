@@ -2,6 +2,8 @@ using DSharpPlus.Commands;
 using LundBot.Presentation.Discord.Bot;
 using LundBot.Presentation.Discord.InfiniteWarfare.Maps;
 using LundBot.Presentation.Discord.Leaderboards.Commands;
+using LundBot.Presentation.Discord.Messages;
+using LundBot.Presentation.Discord.RoleButtons;
 using Xunit;
 
 namespace LundBot.IntegrationTests.Discord.Commands;
@@ -19,6 +21,11 @@ public sealed class DiscordCommandRegistrationTests
             typeof(WarnOnLeaderboardCommand),
             typeof(RandomMapCommand),
             typeof(PingCommand),
+            typeof(CreateRoleButtonCommand),
+            typeof(RemoveRoleButtonCommand),
+            typeof(PostMessageCommand),
+            typeof(EditMessageCommand),
+            typeof(RemoveMessageCommand),
         ];
 
         string[] commandNames = commandTypes
@@ -30,7 +37,19 @@ public sealed class DiscordCommandRegistrationTests
             .ToArray();
 
         Assert.Equal(
-            ["create-leaderboard", "ping", "random-map", "remove-leaderboard", "upvote", "warn"],
+            [
+                "create-leaderboard",
+                "create-role-assignment-button",
+                "edit-message",
+                "ping",
+                "post-message",
+                "random-map",
+                "remove-leaderboard",
+                "remove-message",
+                "remove-role-assignment-button",
+                "upvote",
+                "warn",
+            ],
             commandNames
         );
     }

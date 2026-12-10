@@ -1,10 +1,13 @@
 using DSharpPlus.Commands;
+using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Entities;
 
 namespace LundBot.Presentation.Discord.Interactions
 {
     public sealed class DiscordInteractionService : IDiscordInteractionService
     {
+        private readonly ILogger _logger = Log.ForContext<DiscordInteractionService>();
+
         public async ValueTask<bool> IsCommandSentFromGuild(CommandContext context)
         {
             try
@@ -19,6 +22,34 @@ namespace LundBot.Presentation.Discord.Interactions
             }
             catch (Exception)
             {
+                return false;
+            }
+        }
+
+        public async Task<bool> DeferResponseAsync(CommandContext context)
+        {
+            try
+            {
+                await context.As<SlashCommandContext>().DeferResponseAsync(ephemeral: true);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Failed to defer response for command {CommandName}.", context.Command?.Name);
+                return false;
+            }
+        }
+
+        public async Task<bool> EditResponseAsync(CommandContext context, string message)
+        {
+            try
+            {
+                await context.EditResponseAsync(message);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Failed to edit response for command {CommandName}.", context.Command?.Name);
                 return false;
             }
         }

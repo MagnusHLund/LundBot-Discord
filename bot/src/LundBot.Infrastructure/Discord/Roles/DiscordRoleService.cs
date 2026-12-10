@@ -160,5 +160,87 @@ namespace LundBot.Infrastructure.Discord.Roles
                 throw;
             }
         }
+
+        public async Task<DiscordRoleDto?> GetRoleAsync(ulong roleId, ulong guildId)
+        {
+            _logger.Information("Fetching role with ID {RoleId} in guild {GuildId}...", roleId, guildId);
+
+            try
+            {
+                DiscordGuild guild = await _discordClient.GetGuildAsync(guildId);
+                DiscordRole role = await guild.GetRoleAsync(roleId);
+
+                return DiscordRoleMapper.Map(role);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Failed to fetch role with ID {RoleId} in guild {GuildId}.", roleId, guildId);
+                throw;
+            }
+        }
+
+        public async Task<bool> AssignRoleToMemberAsync(ulong guildId, ulong memberId, ulong roleId)
+        {
+            _logger.Information(
+                "Assigning role {RoleId} to member {MemberId} in guild {GuildId}...",
+                roleId,
+                memberId,
+                guildId
+            );
+
+            try
+            {
+                DiscordGuild guild = await _discordClient.GetGuildAsync(guildId);
+                DiscordMember member = await guild.GetMemberAsync(memberId);
+                DiscordRole role = await guild.GetRoleAsync(roleId);
+
+                await member.GrantRoleAsync(role);
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(
+                    ex,
+                    "Failed to assign role {RoleId} to member {MemberId} in guild {GuildId}.",
+                    roleId,
+                    memberId,
+                    guildId
+                );
+                return false;
+            }
+        }
+
+        public async Task<bool> RemoveRoleFromMemberAsync(ulong guildId, ulong memberId, ulong roleId)
+        {
+            _logger.Information(
+                "Removing role {RoleId} from member {MemberId} in guild {GuildId}...",
+                roleId,
+                memberId,
+                guildId
+            );
+
+            try
+            {
+                DiscordGuild guild = await _discordClient.GetGuildAsync(guildId);
+                DiscordMember member = await guild.GetMemberAsync(memberId);
+                DiscordRole role = await guild.GetRoleAsync(roleId);
+
+                await member.RevokeRoleAsync(role);
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(
+                    ex,
+                    "Failed to remove role {RoleId} from member {MemberId} in guild {GuildId}.",
+                    roleId,
+                    memberId,
+                    guildId
+                );
+                return false;
+            }
+        }
     }
 }

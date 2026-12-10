@@ -4,6 +4,8 @@ using LundBot.Presentation.Config;
 using LundBot.Presentation.Discord.Bot;
 using LundBot.Presentation.Discord.InfiniteWarfare.Maps;
 using LundBot.Presentation.Discord.Leaderboards.Commands;
+using LundBot.Presentation.Discord.Messages;
+using LundBot.Presentation.Discord.RoleButtons;
 using Microsoft.Extensions.Options;
 
 namespace LundBot.Presentation.Discord.Commands
@@ -68,6 +70,11 @@ namespace LundBot.Presentation.Discord.Commands
                 commands.AddCommands<WarnOnLeaderboardCommand>();
                 commands.AddCommands<RemoveLeaderboardCommand>();
                 commands.AddCommands<UpvoteUserOnLeaderboardCommand>();
+                commands.AddCommands<CreateRoleButtonCommand>();
+                commands.AddCommands<RemoveRoleButtonCommand>();
+                commands.AddCommands<PostMessageCommand>();
+                commands.AddCommands<EditMessageCommand>();
+                commands.AddCommands<RemoveMessageCommand>();
 
                 return;
             }
@@ -78,6 +85,11 @@ namespace LundBot.Presentation.Discord.Commands
             commands.AddCommands<WarnOnLeaderboardCommand>(guildId.Value);
             commands.AddCommands<RemoveLeaderboardCommand>(guildId.Value);
             commands.AddCommands<UpvoteUserOnLeaderboardCommand>(guildId.Value);
+            commands.AddCommands<CreateRoleButtonCommand>(guildId.Value);
+            commands.AddCommands<RemoveRoleButtonCommand>(guildId.Value);
+            commands.AddCommands<PostMessageCommand>(guildId.Value);
+            commands.AddCommands<EditMessageCommand>(guildId.Value);
+            commands.AddCommands<RemoveMessageCommand>(guildId.Value);
         }
     }
 }

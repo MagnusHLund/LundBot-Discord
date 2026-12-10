@@ -2,7 +2,7 @@ using DSharpPlus;
 using DSharpPlus.Commands.EventArgs;
 using LundBot.Presentation.Discord.Interactions;
 
-namespace LundBot.Presentation.Discord.Events
+namespace LundBot.Presentation.Discord.Events.Bot
 {
     public sealed class CommandErroredHandler : IEventHandler<CommandErroredEventArgs>
     {
