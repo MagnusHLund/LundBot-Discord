@@ -12,6 +12,7 @@ using LundBot.Application.Features.Leaderboards.Contracts;
 using LundBot.Application.Features.Leaderboards.Shared;
 using LundBot.Application.Features.Leaderboards.Types;
 using LundBot.Application.Features.MemberJoin;
+using LundBot.Application.Features.MemberLeave;
 using LundBot.Application.Features.Moderation;
 using LundBot.Application.Features.WebsiteTraffic;
 using LundBot.Domain.Leaderboards;
@@ -37,6 +38,7 @@ namespace LundBot.Application
             services.AddSingleton<IRandomMapService, RandomMapService>();
 
             services.AddScoped<IMemberJoinService, MemberJoinService>();
+            services.AddScoped<IMemberLeaveService, MemberLeaveService>();
             services.AddScoped<IInviteService, InviteService>();
 
             services.AddLeaderboardServices();

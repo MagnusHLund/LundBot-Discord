@@ -1,5 +1,6 @@
 using System.Globalization;
 using LundBot.Domain.Leaderboards;
+using LundBot.Domain.MemberLeave;
 using LundBot.Domain.MemberJoin;
 using LundBot.Domain.Moderation;
 using LundBot.Domain.WebsiteTraffic;
@@ -18,6 +19,7 @@ namespace LundBot.Infrastructure.Persistence
         public DbSet<WebsiteTrafficAnalytics> WebsiteTraffic { get; set; } = null!;
         public DbSet<WebsiteTrafficAnalyticsMessage> WebsiteTrafficMessages { get; set; } = null!;
         public DbSet<MemberJoinMessage> MemberJoinMessages { get; set; } = null!;
+        public DbSet<MemberLeaveChannel> MemberLeaveChannels { get; set; } = null!;
         public DbSet<WebsiteTrafficAnalyticsChannel> WebsiteTrafficAnalyticsChannels { get; set; } = null!;
         public DbSet<AutoKickRole> AutoKickRoles { get; set; } = null!;
 
@@ -38,6 +40,7 @@ namespace LundBot.Infrastructure.Persistence
             ConfigureWebsiteTraffic(modelBuilder.Entity<WebsiteTrafficAnalytics>(), isMySql);
             ConfigureWebsiteTrafficMessages(modelBuilder.Entity<WebsiteTrafficAnalyticsMessage>(), isMySql);
             ConfigureMemberJoinMessages(modelBuilder.Entity<MemberJoinMessage>(), isMySql);
+            ConfigureMemberLeaveChannels(modelBuilder.Entity<MemberLeaveChannel>(), isMySql);
             ConfigureWebsiteTrafficChannels(modelBuilder.Entity<WebsiteTrafficAnalyticsChannel>(), isMySql);
             ConfigureAutoKickRoles(modelBuilder.Entity<AutoKickRole>(), isMySql);
 
@@ -359,6 +362,30 @@ namespace LundBot.Infrastructure.Persistence
                 .HasIndex(e => new { e.GuildId, e.DiscordUserId })
                 .IsUnique()
                 .HasDatabaseName("MemberJoinMessages_index_1");
+        }
+
+        private static void ConfigureMemberLeaveChannels(EntityTypeBuilder<MemberLeaveChannel> entity, bool isMySql)
+        {
+            entity.ToTable("MemberLeaveChannels");
+
+            entity.HasKey(e => e.Id);
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.Id).HasColumnName("MemberLeaveChannelId").ValueGeneratedOnAdd(),
+                isMySql,
+                "int unsigned"
+            );
+
+            ConfigureMySqlColumnType(entity.Property(e => e.ChannelId).IsRequired(), isMySql, "bigint unsigned");
+            ConfigureMySqlColumnType(entity.Property(e => e.GuildId).IsRequired(), isMySql, "bigint unsigned");
+
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql(GetCreatedAtDefaultSql(isMySql)),
+                isMySql,
+                "datetime(3)"
+            );
+
+            entity.HasIndex(e => e.ChannelId).HasDatabaseName("MemberLeaveChannels_index_1");
+            entity.HasIndex(e => e.GuildId).IsUnique().HasDatabaseName("MemberLeaveChannels_index_2");
         }
 
         private static void ConfigureAutoKickRoles(EntityTypeBuilder<AutoKickRole> entity, bool isMySql)
