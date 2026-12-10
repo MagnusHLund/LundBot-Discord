@@ -156,10 +156,12 @@ namespace LundBot.Presentation.Discord.Events.Interactions
                         }
                         else if (targetRoleDto.HasAdministratorPermission)
                         {
-                            await _discordInteractionService.SendFollowUpAsync(
+                            await SendRoleToggleFollowUpAsync(
                                 eventArgs.Interaction,
                                 "This role cannot be assigned by a role button.",
-                                true
+                                targetRoleDto.RoleId,
+                                eventArgs.User.Id,
+                                eventArgs.Guild.Id
                             );
                             return;
                         }
@@ -172,14 +174,16 @@ namespace LundBot.Presentation.Discord.Events.Interactions
                             );
                         }
 
-                        await _discordInteractionService.SendFollowUpAsync(
+                        await SendRoleToggleFollowUpAsync(
                             eventArgs.Interaction,
                             success
                                 ? alreadyHasRole
                                     ? $"The {targetRoleDto.Name} role has been removed."
                                     : $"The {targetRoleDto.Name} role has been assigned."
                                 : "The role could not be changed. Please try again later.",
-                            true
+                            targetRoleDto.RoleId,
+                            eventArgs.User.Id,
+                            eventArgs.Guild.Id
                         );
                     }
                     catch (Exception ex)
@@ -192,16 +196,38 @@ namespace LundBot.Presentation.Discord.Events.Interactions
                             eventArgs.Guild.Id
                         );
 
-                        await _discordInteractionService.SendFollowUpAsync(
+                        await SendRoleToggleFollowUpAsync(
                             eventArgs.Interaction,
                             "The role could not be changed. Please try again later.",
-                            true
+                            targetRoleDto.RoleId,
+                            eventArgs.User.Id,
+                            eventArgs.Guild.Id
                         );
                     }
                     break;
                 default:
                     await UnknownInteractionResponse(eventArgs);
                     break;
+            }
+        }
+
+        private async Task SendRoleToggleFollowUpAsync(
+            DiscordInteraction interaction,
+            string message,
+            ulong roleId,
+            ulong memberId,
+            ulong guildId
+        )
+        {
+            bool sent = await _discordInteractionService.SendFollowUpAsync(interaction, message, true);
+            if (!sent)
+            {
+                _logger.Warning(
+                    "Failed to send role-toggle response for role {RoleId}, member {MemberId}, guild {GuildId}.",
+                    roleId,
+                    memberId,
+                    guildId
+                );
             }
         }
 

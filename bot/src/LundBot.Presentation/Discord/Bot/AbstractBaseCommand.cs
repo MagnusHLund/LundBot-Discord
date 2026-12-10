@@ -111,8 +111,9 @@ namespace LundBot.Presentation.Discord.Bot
             {
                 await _discordInteractionService.EditResponseAsync(context, ex.GetMessage());
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                _logger.Error(ex, "Unhandled error while executing command {CommandName}", context.Command?.Name);
                 await _discordInteractionService.EditResponseAsync(
                     context,
                     "An error occurred while processing your command. Please try again later."

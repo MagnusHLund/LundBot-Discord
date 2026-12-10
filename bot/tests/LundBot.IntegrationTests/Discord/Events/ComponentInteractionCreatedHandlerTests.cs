@@ -314,6 +314,37 @@ public sealed class ComponentInteractionCreatedHandlerTests : DiscordEventTestBa
     }
 
     [Fact]
+    public async Task Role_button_logs_when_followup_cannot_be_sent_after_role_change()
+    {
+        Host.Roles.GetRoleAsync(DiscordEventData.RoleId, DiscordEventData.GuildId)
+            .Returns(new DiscordRoleDto(DiscordEventData.RoleId, "Onboarding"));
+        Host.Roles.DoesMemberHaveRoleAsync(
+                DiscordEventData.UserId,
+                DiscordEventData.GuildId,
+                DiscordEventData.RoleId
+            )
+            .Returns(false);
+        Host.Roles.AssignRoleToMemberAsync(
+                DiscordEventData.GuildId,
+                DiscordEventData.UserId,
+                DiscordEventData.RoleId
+            )
+            .Returns(true);
+        Host.Interactions.SendFollowUpAsync(Arg.Any<DSharpPlus.Entities.DiscordInteraction>(), Arg.Any<string>(), true)
+            .Returns(false);
+        var args = DiscordEventData.Component(Host.Client, $"roleToggle:{DiscordEventData.RoleId}");
+
+        await Host.Handler<ComponentInteractionCreatedHandler>().HandleEventAsync(Host.Client, args);
+
+        Assert.Contains(
+            Host.Logs.Events,
+            entry =>
+                entry.Level == LogEventLevel.Warning
+                && entry.MessageTemplate.Text.StartsWith("Failed to send role-toggle response", StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
     public async Task Role_button_reports_role_lookup_failure_without_exposing_exception()
     {
         Host.Roles.GetRoleAsync(DiscordEventData.RoleId, DiscordEventData.GuildId)
