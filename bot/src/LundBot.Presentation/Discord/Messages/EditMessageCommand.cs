@@ -23,7 +23,7 @@ namespace LundBot.Presentation.Discord.Messages
         [RequirePermissions(DiscordPermission.Administrator)]
         public async Task EditMessageAsync(
             CommandContext context,
-            [Parameter("message link")]
+            [Parameter("message_link")]
             [Description("The link to the LundBot message to edit.")]
                 DiscordMessage message,
             [Parameter("content")]

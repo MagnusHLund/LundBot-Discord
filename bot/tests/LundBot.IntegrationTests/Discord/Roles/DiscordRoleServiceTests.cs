@@ -1,3 +1,4 @@
+using DSharpPlus.Entities;
 using LundBot.Application.Discord.Roles;
 using LundBot.IntegrationTests.Discord.Events.Support;
 using LundBot.Infrastructure.Discord.Roles;
@@ -16,6 +17,19 @@ public sealed class DiscordRoleServiceTests : DiscordEventTestBase
         DiscordRoleDto? role = await service.GetRoleAsync(DiscordEventData.RoleId, DiscordEventData.GuildId);
 
         Assert.Equal(new DiscordRoleDto(DiscordEventData.RoleId, "Onboarding"), role);
+    }
+
+    [Fact]
+    public async Task GetRole_reports_administrator_permission_from_current_role()
+    {
+        DiscordRole role = DiscordEventData.AddRole(Host.Client);
+        DiscordEventData.Set(role, "Permissions", new DiscordPermissions(DiscordPermission.Administrator));
+        DiscordRoleService service = new DiscordRoleService(Host.Client);
+
+        DiscordRoleDto? result = await service.GetRoleAsync(DiscordEventData.RoleId, DiscordEventData.GuildId);
+
+        Assert.NotNull(result);
+        Assert.True(result.HasAdministratorPermission);
     }
 
     [Fact]

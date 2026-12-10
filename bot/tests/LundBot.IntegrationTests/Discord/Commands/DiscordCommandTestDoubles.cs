@@ -124,6 +124,10 @@ internal static class DiscordCommandTestDoubles
     {
         IDiscordInteractionService interactionService = Substitute.For<IDiscordInteractionService>();
         interactionService.IsCommandSentFromGuild(Arg.Any<CommandContext>()).Returns(new ValueTask<bool>(isGuild));
+        interactionService.DeferResponseAsync(Arg.Any<CommandContext>()).Returns(Task.FromResult(true));
+        interactionService
+            .EditResponseAsync(Arg.Any<CommandContext>(), Arg.Any<string>())
+            .Returns(Task.FromResult(true));
         return interactionService;
     }
 }

@@ -2,6 +2,7 @@ using DSharpPlus;
 using DSharpPlus.Commands;
 using DSharpPlus.Entities;
 using LundBot.Application.Discord.Messages;
+using LundBot.Presentation.Discord.Interactions;
 using LundBot.Presentation.Discord.Messages;
 using NSubstitute;
 using Xunit;
@@ -18,14 +19,34 @@ public sealed class MessageManagementCommandsTests
         CommandContext context = DiscordCommandTestDoubles.CreateContext(out DiscordClient client);
         var interactionService = DiscordCommandTestDoubles.CreateInteractionService();
         IDiscordMessageService messageService = Substitute.For<IDiscordMessageService>();
+        List<string> callOrder = [];
         DiscordChannel channel = context.Channel;
         messageService
             .SendMessageAsync(channel.Id, Arg.Is<DiscordMessageBuilderDto>(builder => builder.Content == "Hello"))
-            .Returns(new DiscordMessageDto(_messageId, channel.Id, 0, "Hello"));
+            .Returns(_ =>
+            {
+                callOrder.Add("send");
+                return new DiscordMessageDto(_messageId, channel.Id, 0, "Hello");
+            });
+        interactionService.DeferResponseAsync(Arg.Any<CommandContext>()).Returns(_ =>
+        {
+            callOrder.Add("defer");
+            return Task.FromResult(true);
+        });
+        interactionService.EditResponseAsync(Arg.Any<CommandContext>(), Arg.Any<string>()).Returns(_ =>
+        {
+            callOrder.Add("edit");
+            return Task.FromResult(true);
+        });
         PostMessageCommand commands = new(interactionService, messageService, client);
 
         await commands.PostMessageAsync(context, channel, "  Hello  ");
 
+        await interactionService.Received(1).DeferResponseAsync(Arg.Any<CommandContext>());
+        await interactionService
+            .Received(1)
+            .EditResponseAsync(Arg.Any<CommandContext>(), Arg.Any<string>());
+        Assert.Equal(["defer", "send", "edit"], callOrder);
         await messageService.Received(1).SendMessageAsync(
             channel.Id,
             Arg.Is<DiscordMessageBuilderDto>(builder => builder.Content == "Hello")
@@ -52,6 +73,25 @@ public sealed class MessageManagementCommandsTests
     }
 
     [Fact]
+    public async Task PostMessage_does_not_post_when_response_cannot_be_deferred()
+    {
+        CommandContext context = DiscordCommandTestDoubles.CreateContext(out DiscordClient client);
+        IDiscordInteractionService interactionService = Substitute.For<IDiscordInteractionService>();
+        interactionService.IsCommandSentFromGuild(Arg.Any<CommandContext>()).Returns(new ValueTask<bool>(true));
+        interactionService
+            .DeferResponseAsync(Arg.Any<CommandContext>())
+            .Returns(Task.FromResult(false));
+        IDiscordMessageService messageService = Substitute.For<IDiscordMessageService>();
+        PostMessageCommand command = new(interactionService, messageService, client);
+
+        await command.PostMessageAsync(context, context.Channel, "Hello");
+
+        await interactionService.Received(1).DeferResponseAsync(Arg.Any<CommandContext>());
+        await messageService.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
+        await interactionService.DidNotReceive().EditResponseAsync(Arg.Any<CommandContext>(), Arg.Any<string>());
+    }
+
+    [Fact]
     public async Task PostMessage_reports_service_failure()
     {
         CommandContext context = DiscordCommandTestDoubles.CreateContext(out DiscordClient client);
@@ -65,10 +105,9 @@ public sealed class MessageManagementCommandsTests
 
         await command.PostMessageAsync(context, channel, "Hello");
 
-        await interactionService.Received(1).SendResponseAsync(
+        await interactionService.Received(1).EditResponseAsync(
             Arg.Any<CommandContext>(),
-            "An error occurred while processing your command. Please try again later.",
-            true
+            "An error occurred while processing your command. Please try again later."
         );
     }
 
@@ -120,10 +159,9 @@ public sealed class MessageManagementCommandsTests
         );
 
         await commands.EditMessageAsync(context, message, "Missing");
-        await interactionService.Received(1).SendResponseAsync(
+        await interactionService.Received(1).EditResponseAsync(
             Arg.Any<CommandContext>(),
-            "An error occurred while processing your command. Please try again later.",
-            true
+            "An error occurred while processing your command. Please try again later."
         );
     }
 
@@ -172,10 +210,9 @@ public sealed class MessageManagementCommandsTests
             messageId: message.Id + 2
         );
         await commands.RemoveMessageAsync(context, missingMessage, confirm: true);
-        await interactionService.Received(1).SendResponseAsync(
+        await interactionService.Received(1).EditResponseAsync(
             Arg.Any<CommandContext>(),
-            "An error occurred while processing your command. Please try again later.",
-            true
+            "An error occurred while processing your command. Please try again later."
         );
     }
 }

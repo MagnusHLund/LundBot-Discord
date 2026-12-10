@@ -145,17 +145,32 @@ namespace LundBot.Presentation.Discord.Events.Interactions
                             targetRoleDto.RoleId
                         );
 
-                        bool success = alreadyHasRole
-                            ? await _discordRoleService.RemoveRoleFromMemberAsync(
-                                eventArgs.Guild.Id,
-                                eventArgs.User.Id,
-                                targetRoleDto.RoleId
-                            )
-                            : await _discordRoleService.AssignRoleToMemberAsync(
+                        bool success;
+                        if (alreadyHasRole)
+                        {
+                            success = await _discordRoleService.RemoveRoleFromMemberAsync(
                                 eventArgs.Guild.Id,
                                 eventArgs.User.Id,
                                 targetRoleDto.RoleId
                             );
+                        }
+                        else if (targetRoleDto.HasAdministratorPermission)
+                        {
+                            await _discordInteractionService.SendFollowUpAsync(
+                                eventArgs.Interaction,
+                                "This role cannot be assigned by a role button.",
+                                true
+                            );
+                            return;
+                        }
+                        else
+                        {
+                            success = await _discordRoleService.AssignRoleToMemberAsync(
+                                eventArgs.Guild.Id,
+                                eventArgs.User.Id,
+                                targetRoleDto.RoleId
+                            );
+                        }
 
                         await _discordInteractionService.SendFollowUpAsync(
                             eventArgs.Interaction,

@@ -226,6 +226,66 @@ public sealed class ComponentInteractionCreatedHandlerTests : DiscordEventTestBa
     }
 
     [Fact]
+    public async Task Role_button_does_not_assign_administrator_role()
+    {
+        Host.Roles.GetRoleAsync(DiscordEventData.RoleId, DiscordEventData.GuildId)
+            .Returns(new DiscordRoleDto(DiscordEventData.RoleId, "Administrator", hasAdministratorPermission: true));
+        Host.Roles.DoesMemberHaveRoleAsync(
+                DiscordEventData.UserId,
+                DiscordEventData.GuildId,
+                DiscordEventData.RoleId
+            )
+            .Returns(false);
+        var args = DiscordEventData.Component(Host.Client, $"roleToggle:{DiscordEventData.RoleId}");
+
+        await Host.Handler<ComponentInteractionCreatedHandler>().HandleEventAsync(Host.Client, args);
+
+        await Host.Roles.DidNotReceive().AssignRoleToMemberAsync(
+            Arg.Any<ulong>(),
+            Arg.Any<ulong>(),
+            Arg.Any<ulong>()
+        );
+        await Host.Interactions.Received(1).SendFollowUpAsync(
+            args.Interaction,
+            "This role cannot be assigned by a role button.",
+            true
+        );
+    }
+
+    [Fact]
+    public async Task Role_button_still_removes_an_existing_administrator_role()
+    {
+        Host.Roles.GetRoleAsync(DiscordEventData.RoleId, DiscordEventData.GuildId)
+            .Returns(new DiscordRoleDto(DiscordEventData.RoleId, "Administrator", hasAdministratorPermission: true));
+        Host.Roles.DoesMemberHaveRoleAsync(
+                DiscordEventData.UserId,
+                DiscordEventData.GuildId,
+                DiscordEventData.RoleId
+            )
+            .Returns(true);
+        Host.Roles.RemoveRoleFromMemberAsync(
+                DiscordEventData.GuildId,
+                DiscordEventData.UserId,
+                DiscordEventData.RoleId
+            )
+            .Returns(true);
+        var args = DiscordEventData.Component(Host.Client, $"roleToggle:{DiscordEventData.RoleId}");
+
+        await Host.Handler<ComponentInteractionCreatedHandler>().HandleEventAsync(Host.Client, args);
+
+        await Host.Roles.Received(1).RemoveRoleFromMemberAsync(
+            DiscordEventData.GuildId,
+            DiscordEventData.UserId,
+            DiscordEventData.RoleId
+        );
+        await Host.Roles.DidNotReceive().AssignRoleToMemberAsync(
+            Arg.Any<ulong>(),
+            Arg.Any<ulong>(),
+            Arg.Any<ulong>()
+        );
+    }
+
+    [Fact]
     public async Task Role_button_reports_failed_role_change()
     {
         Host.Roles.GetRoleAsync(DiscordEventData.RoleId, DiscordEventData.GuildId)
