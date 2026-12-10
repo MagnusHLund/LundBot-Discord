@@ -17,11 +17,10 @@ namespace LundBot.Presentation.Discord.RoleButtons
         [RequirePermissions(DiscordPermission.Administrator)]
         public async Task RemoveRoleAssignmentButtonAsync(
             CommandContext context,
-            [Parameter("Message")]
+            [Parameter("message link")]
             [Description("The link to the message that the button will be removed from.")]
                 DiscordMessage message,
-            [Parameter("role")] [Description("The role assigned by the button to remove.")]
-                DiscordRole role
+            [Parameter("role")] [Description("The role assigned by the button to remove.")] DiscordRole role
         )
         {
             if (!await IsCommandSentFromGuild(context))
@@ -47,8 +46,11 @@ namespace LundBot.Presentation.Discord.RoleButtons
             }
 
             if (
-                !RoleAssignmentButtonMessageEditor.TryRemoveRoleButton(message, role, out DiscordMessageBuilder? builder)
-                || builder is null
+                !RoleAssignmentButtonMessageEditor.TryRemoveRoleButton(
+                    message,
+                    role,
+                    out DiscordMessageBuilder? builder
+                ) || builder is null
             )
             {
                 await SendResponseAsync(context, "This message does not have a button for that role.");

@@ -94,7 +94,6 @@ namespace LundBot.Presentation.Discord.Events.Interactions
 
                     if (targetMemberObject is not DiscordMemberDto targetMember)
                     {
-                        await UnknownInteractionResponse(eventArgs);
                         return;
                     }
 
@@ -121,7 +120,6 @@ namespace LundBot.Presentation.Discord.Events.Interactions
 
                     if (targetRole is not DiscordRoleDto targetRoleDto)
                     {
-                        await UnknownInteractionResponse(eventArgs);
                         return;
                     }
 
@@ -201,12 +199,13 @@ namespace LundBot.Presentation.Discord.Events.Interactions
             if (id is null || id == 0)
             {
                 _logger.Error("Error parsing target ID from interaction: {InteractionId}", eventArgs.Id);
+                await UnknownInteractionResponse(eventArgs);
                 return null;
             }
 
             try
             {
-                return targetType switch
+                object? target = targetType switch
                 {
                     InteractionTargetsEnum.Member => await _discordMemberService.GetMemberAsync(
                         id.Value,
@@ -219,10 +218,24 @@ namespace LundBot.Presentation.Discord.Events.Interactions
                     InteractionTargetsEnum.Channel => await _discordChannelService.GetChannelAsync(id.Value),
                     _ => null,
                 };
+
+                if (target is null)
+                {
+                    await UnknownInteractionResponse(eventArgs);
+                }
+
+                return target;
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Error fetching target from interaction: {InteractionId}", eventArgs.Id);
+                await _discordInteractionService.SendResponseAsync(
+                    eventArgs.Interaction,
+                    targetType == InteractionTargetsEnum.Member
+                        ? "Unable to fetch target user. The user might not still be in the server."
+                        : "Unable to fetch target. The target might not exist or you might not have permission to view it.",
+                    true
+                );
                 return null;
             }
         }

@@ -101,9 +101,7 @@ public sealed class ComponentInteractionCreatedHandlerTests : DiscordEventTestBa
 
         await Host.Handler<ComponentInteractionCreatedHandler>().HandleEventAsync(Host.Client, args);
 
-        await Host
-            .Interactions.Received(1)
-            .SendResponseAsync(args.Interaction, "Unable to parse target user ID.", true);
+        await Host.Interactions.Received(1).SendResponseAsync(args.Interaction, "Unable to parse target ID.", true);
     }
 
     [Fact]

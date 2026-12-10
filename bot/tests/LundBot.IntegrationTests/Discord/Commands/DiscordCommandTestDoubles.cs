@@ -1,10 +1,10 @@
+using System.Reflection;
 using DSharpPlus;
 using DSharpPlus.Commands;
 using DSharpPlus.Entities;
 using LundBot.IntegrationTests.Discord.Events.Support;
 using LundBot.Presentation.Discord.Interactions;
 using NSubstitute;
-using System.Reflection;
 
 namespace LundBot.IntegrationTests.Discord.Commands;
 
@@ -12,12 +12,21 @@ internal static class DiscordCommandTestDoubles
 {
     public static CommandContext CreateContext()
     {
+        return CreateContext(out _);
+    }
+
+    public static CommandContext CreateContext(out DiscordClient client)
+    {
         var context = Substitute.For<CommandContext>();
-        DiscordClient client = DiscordClientBuilder
+        client = DiscordClientBuilder
             .CreateDefault("offline-test-token", DiscordIntents.All)
             .DisableDefaultLogging()
             .Build();
         DiscordEventData.AddGuild(client, 1531717575338102913);
+        DiscordUser botUser = DiscordEventData.Create<DiscordUser>();
+        DiscordEventData.Set(botUser, "Id", 1531717575338102922UL);
+        DiscordEventData.Set(botUser, "Username", "LundBot");
+        DiscordEventData.Set(client, "CurrentUser", botUser);
         var channel = DiscordEventData.Create<DiscordChannel>();
         DiscordEventData.Set(channel, "Id", (ulong)1531717575338102914);
         DiscordEventData.Set(channel, "GuildId", (ulong)1531717575338102913);
@@ -31,6 +40,37 @@ internal static class DiscordCommandTestDoubles
         SetBackingField(context, "User", user);
 
         return context;
+    }
+
+    public static DiscordChannel CreateForeignChannel()
+    {
+        DiscordClient client = DiscordClientBuilder
+            .CreateDefault("offline-test-token", DiscordIntents.All)
+            .DisableDefaultLogging()
+            .Build();
+        DiscordEventData.AddGuild(client, 1531717575338102913);
+        DiscordChannel channel = DiscordEventData.Create<DiscordChannel>();
+        DiscordEventData.Set(channel, "Id", 1531717575338102914UL);
+        DiscordEventData.Set(channel, "GuildId", 1531717575338102920UL);
+        SetBackingField(channel, "Discord", client);
+        return channel;
+    }
+
+    public static DiscordMessage CreateMessage(CommandContext context, DiscordClient client, bool authoredByBot)
+    {
+        DiscordUser author = client.CurrentUser;
+        if (!authoredByBot)
+        {
+            author = DiscordEventData.Create<DiscordUser>();
+            DiscordEventData.Set(author, "Id", 1531717575338102921UL);
+            DiscordEventData.Set(author, "Username", "Other user");
+        }
+
+        DiscordMessage message = DiscordEventData.Create<DiscordMessage>();
+        DiscordEventData.Set(message, "Id", 1531717575338102918UL);
+        DiscordEventData.Set(message, "Channel", context.Channel);
+        DiscordEventData.Set(message, "Author", author);
+        return message;
     }
 
     private static void SetBackingField(object instance, string name, object value)
