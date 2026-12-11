@@ -1,7 +1,7 @@
 using LundBot.Application.Discord.Messages;
 using LundBot.Domain.MemberLeave;
 using LundBot.IntegrationTests.Discord.Events.Support;
-using LundBot.Presentation.Discord.Events;
+using LundBot.Presentation.Discord.Events.Members;
 using NSubstitute;
 using Xunit;
 

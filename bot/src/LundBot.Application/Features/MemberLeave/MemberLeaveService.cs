@@ -18,16 +18,14 @@ namespace LundBot.Application.Features.MemberLeave
             _discordMessageService = discordMessageService;
         }
 
-        public async Task<bool> CreateChannelAsync(ulong channelId, ulong guildId)
+        public Task<MemberLeaveChannelCreateResultEnum> CreateChannelAsync(ulong channelId, ulong guildId)
         {
-            MemberLeaveChannel? channel = await _memberLeaveChannelRepository.CreateAsync(channelId, guildId);
-            return channel is not null;
+            return _memberLeaveChannelRepository.CreateAsync(channelId, guildId);
         }
 
-        public async Task<bool> RemoveChannelAsync(ulong guildId)
+        public Task<MemberLeaveChannelRemoveResultEnum> RemoveChannelAsync(ulong guildId)
         {
-            bool success = await _memberLeaveChannelRepository.RemoveByGuildIdAsync(guildId);
-            return success;
+            return _memberLeaveChannelRepository.RemoveByGuildIdAsync(guildId);
         }
 
         public async Task<bool> NotifyMemberLeftAsync(ulong guildId, ulong userId, string username)

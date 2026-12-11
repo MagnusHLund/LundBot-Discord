@@ -54,7 +54,7 @@ public sealed class MemberLeaveChannelEndpointIntegrationTests : ApiIntegrationT
             new { guildId = ApiTestIds.GuildId, channelId = ApiTestIds.ChannelId + 1 }
         );
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
     [Fact]
@@ -69,5 +69,23 @@ public sealed class MemberLeaveChannelEndpointIntegrationTests : ApiIntegrationT
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(0, await ApiTestData.CountMemberLeaveChannelsAsync(Host, ApiTestIds.GuildId));
+
+        using HttpResponseMessage repeatedResponse = await SendAuthorizedAsync(
+            HttpMethod.Delete,
+            $"/api/memberleave/remove-channel/{ApiTestIds.GuildId}"
+        );
+
+        Assert.Equal(HttpStatusCode.NoContent, repeatedResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task RemoveChannel_returns_no_content_when_guild_is_not_configured()
+    {
+        using HttpResponseMessage response = await SendAuthorizedAsync(
+            HttpMethod.Delete,
+            $"/api/memberleave/remove-channel/{ApiTestIds.GuildId}"
+        );
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 }

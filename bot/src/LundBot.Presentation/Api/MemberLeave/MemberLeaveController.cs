@@ -22,26 +22,30 @@ namespace LundBot.Presentation.Api.MemberLeave
         [HttpPost("create-channel")]
         public async Task<IActionResult> CreateChannel([FromBody] CreateMemberLeaveChannelRequestDto requestDto)
         {
-            bool success = await _memberLeaveService.CreateChannelAsync(requestDto.ChannelId, requestDto.GuildId);
-            if (!success)
-            {
-                return StatusCode(StatusCodes.Status500InternalServerError);
-            }
+            MemberLeaveChannelCreateResultEnum result = await _memberLeaveService.CreateChannelAsync(
+                requestDto.ChannelId,
+                requestDto.GuildId
+            );
 
-            return NoContent();
+            return result switch
+            {
+                MemberLeaveChannelCreateResultEnum.Created => NoContent(),
+                MemberLeaveChannelCreateResultEnum.AlreadyConfigured => Conflict(),
+                _ => StatusCode(StatusCodes.Status500InternalServerError),
+            };
         }
 
         [Authorize]
         [HttpDelete("remove-channel/{guildId}")]
         public async Task<IActionResult> RemoveChannel([FromRoute, DiscordId] ulong guildId)
         {
-            bool success = await _memberLeaveService.RemoveChannelAsync(guildId);
-            if (!success)
-            {
-                return StatusCode(StatusCodes.Status500InternalServerError);
-            }
+            MemberLeaveChannelRemoveResultEnum result = await _memberLeaveService.RemoveChannelAsync(guildId);
 
-            return NoContent();
+            return result switch
+            {
+                MemberLeaveChannelRemoveResultEnum.Removed or MemberLeaveChannelRemoveResultEnum.NotFound => NoContent(),
+                _ => StatusCode(StatusCodes.Status500InternalServerError),
+            };
         }
     }
 }
