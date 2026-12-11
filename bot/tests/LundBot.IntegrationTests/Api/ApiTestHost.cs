@@ -1,13 +1,17 @@
 using LundBot.Application.Common.Bot;
 using LundBot.Application.Common.Messaging;
+using LundBot.Application.Discord.Channels;
 using LundBot.Application.Discord.Moderation;
+using LundBot.Application.Discord.Messages;
 using LundBot.Application.Discord.Roles;
 using LundBot.Application.Features.Leaderboards.Contracts;
 using LundBot.Application.Features.Moderation;
+using LundBot.Application.Features.MemberLeave;
 using LundBot.Application.Features.WebsiteTraffic;
 using LundBot.Domain.WebsiteTraffic;
 using LundBot.Infrastructure.Persistence;
 using LundBot.Infrastructure.Persistence.Repositories.Moderation;
+using LundBot.Infrastructure.Persistence.Repositories.MemberLeave;
 using LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic;
 using LundBot.Presentation.Api.Authentication;
 using LundBot.Presentation.Api.Middleware;
@@ -45,6 +49,17 @@ public sealed class ApiTestHost
 
         CommandService = Substitute.For<ICommandService>();
         LeaderboardService = Substitute.For<ILeaderboardService>();
+        IDiscordChannelService discordChannelService = Substitute.For<IDiscordChannelService>();
+        discordChannelService.GetChannelAsync(ApiTestIds.ChannelId).Returns(
+            new DiscordChannelDto(ApiTestIds.ChannelId, ApiTestIds.GuildId)
+        );
+        discordChannelService.GetChannelAsync(ApiTestIds.ChannelId + 1).Returns(
+            new DiscordChannelDto(ApiTestIds.ChannelId + 1, ApiTestIds.GuildId + 1)
+        );
+        discordChannelService.GetChannelAsync(ApiTestIds.ChannelId + 2).Returns(
+            new DiscordChannelDto(ApiTestIds.ChannelId + 2, ApiTestIds.GuildId, canSendMessages: false)
+        );
+        IDiscordMessageService discordMessageService = Substitute.For<IDiscordMessageService>();
 
         var trafficMessageService = Substitute.For<
             IMessageService<
@@ -92,6 +107,8 @@ public sealed class ApiTestHost
                         );
 
                         services.AddScoped<IAutoKickRolesRepository, AutoKickRolesRepository>();
+                        services.AddScoped<IMemberLeaveChannelRepository, MemberLeaveChannelRepository>();
+                        services.AddScoped<IMemberLeaveService, MemberLeaveService>();
                         services.AddScoped<IWebsiteTrafficChannelRepository, WebsiteTrafficChannelRepository>();
                         services.AddScoped<IWebsiteTrafficRepository, WebsiteTrafficRepository>();
                         services.AddScoped<IWebsiteTrafficMessageRepository, WebsiteTrafficMessageRepository>();
@@ -101,6 +118,8 @@ public sealed class ApiTestHost
                         services.AddScoped(_ => trafficMessageService);
                         services.AddSingleton(roleService);
                         services.AddSingleton(moderationService);
+                        services.AddSingleton(discordMessageService);
+                        services.AddSingleton(discordChannelService);
                         services.AddSingleton(CommandService);
                         services.AddSingleton(LeaderboardService);
 

@@ -24,7 +24,7 @@ namespace LundBot.Presentation.Discord.Events.Members
 
         public async Task HandleEventAsync(DiscordClient sender, GuildMemberUpdatedEventArgs eventArgs)
         {
-            _logger.Information(
+            _logger.Debug(
                 "Member updated: {UserName} ({UserId}) in guild {GuildName} ({GuildId})",
                 eventArgs.Member.Username,
                 eventArgs.Member.Id,

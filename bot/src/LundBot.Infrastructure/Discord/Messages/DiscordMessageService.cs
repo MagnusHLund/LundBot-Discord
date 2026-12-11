@@ -21,7 +21,7 @@ namespace LundBot.Infrastructure.Discord.Messages
 
         public async Task<DiscordMessageDto?> GetMessageAsync(ulong messageId, ulong channelId)
         {
-            _logger.Information(
+            _logger.Debug(
                 "Fetching message with ID {MessageId} from channel {ChannelId}...",
                 messageId,
                 channelId
@@ -34,7 +34,7 @@ namespace LundBot.Infrastructure.Discord.Messages
 
                 if (message is null || message.Channel is null || message.Author is null)
                 {
-                    _logger.Warning(
+                    _logger.Debug(
                         "Message with ID {MessageId} not found in channel {ChannelId}.",
                         messageId,
                         channelId
@@ -46,7 +46,7 @@ namespace LundBot.Infrastructure.Discord.Messages
             }
             catch (NotFoundException)
             {
-                _logger.Warning(
+                _logger.Debug(
                     "Discord reported message with ID {MessageId} or channel {ChannelId} as not found.",
                     messageId,
                     channelId
@@ -74,7 +74,7 @@ namespace LundBot.Infrastructure.Discord.Messages
             DiscordMessageBuilderDto messageBuilderDto
         )
         {
-            _logger.Information("Sending message to channel {ChannelId}...", channelId);
+            _logger.Debug("Sending message to channel {ChannelId}...", channelId);
 
             try
             {
@@ -137,7 +137,7 @@ namespace LundBot.Infrastructure.Discord.Messages
             IReadOnlyCollection<AbstractDiscordMessageComponentDto> components
         )
         {
-            _logger.Information("Sending message with components to channel {ChannelId}...", channelId);
+            _logger.Debug("Sending message with components to channel {ChannelId}...", channelId);
 
             try
             {
@@ -159,7 +159,7 @@ namespace LundBot.Infrastructure.Discord.Messages
 
         public async Task<DiscordMessageDto?> ModifyMessageAsync(ulong messageId, ulong channelId, string newContent)
         {
-            _logger.Information("Modifying message {MessageId} in channel {ChannelId}...", messageId, channelId);
+            _logger.Debug("Modifying message {MessageId} in channel {ChannelId}...", messageId, channelId);
 
             try
             {
@@ -179,7 +179,7 @@ namespace LundBot.Infrastructure.Discord.Messages
 
         public async Task<bool> DeleteMessageAsync(ulong messageId, ulong channelId)
         {
-            _logger.Information("Deleting message {MessageId} in channel {ChannelId}...", messageId, channelId);
+            _logger.Debug("Deleting message {MessageId} in channel {ChannelId}...", messageId, channelId);
 
             try
             {

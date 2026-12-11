@@ -116,6 +116,14 @@ internal static class DiscordEventData
         return args;
     }
 
+    public static GuildMemberRemovedEventArgs MemberRemoved(DiscordClient client)
+    {
+        var args = Create<GuildMemberRemovedEventArgs>();
+        Set(args, "Guild", client.Guilds[GuildId]);
+        Set(args, "Member", Member(client));
+        return args;
+    }
+
     public static GuildMemberUpdatedEventArgs MemberUpdated(DiscordClient client, bool withRole = true)
     {
         var args = Create<GuildMemberUpdatedEventArgs>();

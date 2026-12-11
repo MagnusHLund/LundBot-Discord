@@ -1,0 +1,7 @@
+@LundBot_HostAddress = http://localhost:3000
+@Discord_GuildId = 123456789012345678
+@api_key = test
+
+DELETE {{LundBot_HostAddress}}/api/memberleave/remove-channel/{{Discord_GuildId}}
+Accept: application/json
+Authorization: Bearer {{api_key}}

@@ -18,7 +18,7 @@ namespace LundBot.Infrastructure.Discord.Users
 
         public async Task<DiscordUserDto?> GetUserAsync(ulong userId)
         {
-            _logger.Information("Fetching user with ID {UserId}...", userId);
+            _logger.Debug("Fetching user with ID {UserId}...", userId);
 
             try
             {

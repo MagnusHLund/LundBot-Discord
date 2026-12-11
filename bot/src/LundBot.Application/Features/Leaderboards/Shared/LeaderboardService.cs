@@ -73,7 +73,7 @@ namespace LundBot.Application.Features.Leaderboards.Shared
                 throw new CommandException($"The channel <#{channelId}> could not be found.", showMessageToUser: true);
             }
 
-            _logger.Information(
+            _logger.Debug(
                 "Creating {LeaderboardType} leaderboard in channel {ChannelId} with title '{Title}' and message '{Message}'",
                 leaderboardType,
                 channel.ChannelId,
@@ -156,7 +156,7 @@ namespace LundBot.Application.Features.Leaderboards.Shared
 
             if (!syncResult)
             {
-                _logger.Warning(
+                _logger.Debug(
                     "Failed to synchronize leaderboard messages for channel {ChannelId} in guild {GuildId}. Rolling back leaderboard creation so the operation can be retried.",
                     channel.ChannelId,
                     channel.GuildId

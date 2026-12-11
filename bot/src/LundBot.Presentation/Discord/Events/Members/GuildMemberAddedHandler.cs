@@ -46,7 +46,7 @@ namespace LundBot.Presentation.Discord.Events.Members
             bool welcomeMessageSent = await memberJoinService.SendWelcomeMessageAsync(guildDto.GuildId, memberDto);
             if (!welcomeMessageSent)
             {
-                _logger.Warning(
+                _logger.Debug(
                     "Welcome message could not be sent for user {UserId} in guild {GuildId}. Continuing invite registration.",
                     memberDto.UserId,
                     guildDto.GuildId

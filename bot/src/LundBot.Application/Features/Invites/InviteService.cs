@@ -75,7 +75,7 @@ namespace LundBot.Application.Features.Invites
                     );
                     int invitesWithUsesCount = newInvites.Count(newInvite => newInvite.Uses > 0);
 
-                    _logger.Information(
+                    _logger.Debug(
                         "Could not find an invite use increase for user {UserName} ({UserId}) joining guild {GuildName} ({GuildId}); cached {CachedInviteCount} invites, fetched {FetchedInviteCount}, {NewlyObservedInviteCount} newly observed, and {InvitesWithUsesCount} with uses.",
                         userJoined.Username,
                         userJoined.UserId,
@@ -91,7 +91,7 @@ namespace LundBot.Application.Features.Invites
                 }
                 if (usedInvite.Inviter is null)
                 {
-                    _logger.Information(
+                    _logger.Debug(
                         "User {UserName} ({UserId}) joined guild {GuildName} ({GuildId}) using invite code {InviteCode} but the inviter is unknown.",
                         userJoined.Username,
                         userJoined.UserId,

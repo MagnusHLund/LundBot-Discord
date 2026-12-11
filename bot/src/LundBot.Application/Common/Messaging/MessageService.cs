@@ -89,7 +89,7 @@ namespace LundBot.Application.Common.Messaging
 
                 if (discordMessage is null)
                 {
-                    _logger.Warning(
+                    _logger.Debug(
                         "Message with ID {MessageId} not found in channel {ChannelId}. It may have already been deleted.",
                         message.DiscordMessageId,
                         channelId
@@ -274,7 +274,7 @@ return await _messageRepository.DeleteManyAsync(new[] { message.Id });
                         continue;
                     }
 
-                    _logger.Warning(
+                    _logger.Debug(
                         "Discord message with ID {MessageId} was not found in channel {ChannelId}. Creating a replacement.",
                         existingMessage.DiscordMessageId,
                         channelId

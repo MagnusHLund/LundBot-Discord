@@ -17,7 +17,7 @@ namespace LundBot.Infrastructure.Discord.Stickers
 
         public async Task<IReadOnlyList<DiscordStickerPackDto>> GetAllStickerPacksAsync()
         {
-            _logger.Information("Fetching all sticker packs...");
+            _logger.Debug("Fetching all sticker packs...");
 
             try
             {

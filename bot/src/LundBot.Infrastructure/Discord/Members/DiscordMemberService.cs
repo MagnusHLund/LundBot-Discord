@@ -20,7 +20,7 @@ namespace LundBot.Infrastructure.Discord.Members
 
         public async Task<DiscordMemberDto?> GetMemberAsync(ulong memberId, ulong guildId)
         {
-            _logger.Information("Fetching member with ID {UserId} from guild {GuildId}...", memberId, guildId);
+            _logger.Debug("Fetching member with ID {UserId} from guild {GuildId}...", memberId, guildId);
 
             try
             {
@@ -42,7 +42,7 @@ namespace LundBot.Infrastructure.Discord.Members
             DiscordPermissionEnum permission
         )
         {
-            _logger.Information(
+            _logger.Debug(
                 "Checking if member with ID {UserId} has permission {Permission} in guild {GuildId}...",
                 memberId,
                 permission,
@@ -75,7 +75,7 @@ namespace LundBot.Infrastructure.Discord.Members
         /// <returns>True if the members were successfully preloaded; otherwise, false.</returns>
         public async Task<bool> PreloadMembersAsync(ulong guildId)
         {
-            _logger.Information("Preloading members for guild {GuildId}...", guildId);
+            _logger.Debug("Preloading members for guild {GuildId}...", guildId);
 
             try
             {

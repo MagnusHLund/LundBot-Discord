@@ -20,7 +20,7 @@ namespace LundBot.Infrastructure.Discord.Guilds
 
         public async Task<DiscordGuildDto?> GetGuildAsync(ulong guildId)
         {
-            _logger.Information("Fetching guild with ID {GuildId}...", guildId);
+            _logger.Debug("Fetching guild with ID {GuildId}...", guildId);
 
             try
             {
@@ -36,7 +36,7 @@ namespace LundBot.Infrastructure.Discord.Guilds
 
         public async Task<IReadOnlyList<DiscordInviteDto>> GetGuildInvitesAsync(ulong guildId)
         {
-            _logger.Information("Fetching invites for guild with ID {GuildId}...", guildId);
+            _logger.Debug("Fetching invites for guild with ID {GuildId}...", guildId);
 
             try
             {
@@ -57,7 +57,7 @@ namespace LundBot.Infrastructure.Discord.Guilds
 
         public bool IsBotInGuild(ulong guildId)
         {
-            _logger.Information("Checking if guild with ID {GuildId} uses the bot...", guildId);
+            _logger.Debug("Checking if guild with ID {GuildId} uses the bot...", guildId);
 
             try
             {
