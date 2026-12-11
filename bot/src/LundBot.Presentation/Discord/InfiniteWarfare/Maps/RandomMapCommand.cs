@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using DSharpPlus.Commands;
 using LundBot.Application.Features.InfiniteWarfare.Maps;
+using LundBot.Domain.Common.Enums;
 using LundBot.Presentation.Discord.Bot;
 using LundBot.Presentation.Discord.Interactions;
 
@@ -22,10 +23,13 @@ namespace LundBot.Presentation.Discord.InfiniteWarfare.Maps
         }
 
         [Command("random-map")]
-        [Description("Selects a random map from the list of maps.")]
+        [Description("Selects a random Zombies or Multiplayer map.")]
         public async Task RandomMapAsync(
             CommandContext context,
-            [Parameter("only-you")]
+            [Parameter("map-type")]
+            [Description("Whether to choose from Zombies or Multiplayer maps.")]
+                InfiniteWarfareMapTypeEnum mapType = InfiniteWarfareMapTypeEnum.Zombies,
+            [Parameter("only-visible-to-you")]
             [Description("Whether the response is visible only to you. Defaults to true.")]
                 bool showOnlyToUser = true
         )
@@ -34,7 +38,7 @@ namespace LundBot.Presentation.Discord.InfiniteWarfare.Maps
 
             try
             {
-                randomMap = _randomMapService.GetRandomMap();
+                randomMap = _randomMapService.GetRandomMap(mapType);
             }
             catch (Exception ex)
             {

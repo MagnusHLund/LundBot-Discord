@@ -1,5 +1,6 @@
 using DSharpPlus.Commands;
 using LundBot.Application.Features.InfiniteWarfare.Maps;
+using LundBot.Domain.Common.Enums;
 using LundBot.Presentation.Discord.InfiniteWarfare.Maps;
 using NSubstitute;
 using Xunit;
@@ -20,6 +21,25 @@ public sealed class RandomMapCommandTests
         await command.RandomMapAsync(context);
 
         await interactionService.Received(1).SendResponseAsync(Arg.Any<CommandContext>(), "Random map: Shipment", true);
+    }
+
+    [Fact]
+    public async Task RandomMap_uses_the_selected_map_type()
+    {
+        CommandContext context = DiscordCommandTestDoubles.CreateContext();
+        var interactionService = DiscordCommandTestDoubles.CreateInteractionService();
+        IRandomMapService randomMapService = Substitute.For<IRandomMapService>();
+        randomMapService.GetRandomMap(InfiniteWarfareMapTypeEnum.Multiplayer).Returns("Terminal");
+        RandomMapCommand command = new(interactionService, randomMapService);
+
+        await command.RandomMapAsync(context, InfiniteWarfareMapTypeEnum.Multiplayer);
+
+        randomMapService.Received(1).GetRandomMap(InfiniteWarfareMapTypeEnum.Multiplayer);
+        await interactionService.Received(1).SendResponseAsync(
+            Arg.Any<CommandContext>(),
+            "Random map: Terminal",
+            true
+        );
     }
 
     [Fact]
