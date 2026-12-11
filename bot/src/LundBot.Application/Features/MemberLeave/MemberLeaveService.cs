@@ -1,3 +1,4 @@
+using LundBot.Application.Discord.Channels;
 using LundBot.Application.Discord.Messages;
 using LundBot.Domain.MemberLeave;
 
@@ -6,21 +7,35 @@ namespace LundBot.Application.Features.MemberLeave
     public sealed class MemberLeaveService : IMemberLeaveService
     {
         private readonly IMemberLeaveChannelRepository _memberLeaveChannelRepository;
+        private readonly IDiscordChannelService _discordChannelService;
         private readonly IDiscordMessageService _discordMessageService;
         private readonly ILogger _logger = Log.ForContext<MemberLeaveService>();
 
         public MemberLeaveService(
             IMemberLeaveChannelRepository memberLeaveChannelRepository,
+            IDiscordChannelService discordChannelService,
             IDiscordMessageService discordMessageService
         )
         {
             _memberLeaveChannelRepository = memberLeaveChannelRepository;
+            _discordChannelService = discordChannelService;
             _discordMessageService = discordMessageService;
         }
 
-        public Task<MemberLeaveChannelCreateResultEnum> CreateChannelAsync(ulong channelId, ulong guildId)
+        public async Task<MemberLeaveChannelCreateResultEnum> CreateChannelAsync(ulong channelId, ulong guildId)
         {
-            return _memberLeaveChannelRepository.CreateAsync(channelId, guildId);
+            DiscordChannelDto? channel = await _discordChannelService.GetChannelAsync(channelId);
+            if (channel is null || channel.GuildId != guildId)
+            {
+                _logger.Warning(
+                    "Cannot configure member-leave notifications for guild {GuildId} with channel {ChannelId}: the channel is missing or belongs to another guild.",
+                    guildId,
+                    channelId
+                );
+                return MemberLeaveChannelCreateResultEnum.InvalidChannel;
+            }
+
+            return await _memberLeaveChannelRepository.CreateAsync(channelId, guildId);
         }
 
         public Task<MemberLeaveChannelRemoveResultEnum> RemoveChannelAsync(ulong guildId)

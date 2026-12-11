@@ -31,6 +31,7 @@ namespace LundBot.Presentation.Api.MemberLeave
             {
                 MemberLeaveChannelCreateResultEnum.Created => NoContent(),
                 MemberLeaveChannelCreateResultEnum.AlreadyConfigured => Conflict(),
+                MemberLeaveChannelCreateResultEnum.InvalidChannel => BadRequest(),
                 _ => StatusCode(StatusCodes.Status500InternalServerError),
             };
         }

@@ -4,6 +4,7 @@ namespace LundBot.Application.Features.MemberLeave
     {
         Created,
         AlreadyConfigured,
+        InvalidChannel,
         Failed,
     }
 }

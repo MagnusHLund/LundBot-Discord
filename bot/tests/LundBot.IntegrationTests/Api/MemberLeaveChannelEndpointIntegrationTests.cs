@@ -51,10 +51,36 @@ public sealed class MemberLeaveChannelEndpointIntegrationTests : ApiIntegrationT
         using HttpResponseMessage response = await SendAuthorizedJsonAsync(
             HttpMethod.Post,
             "/api/memberleave/create-channel",
-            new { guildId = ApiTestIds.GuildId, channelId = ApiTestIds.ChannelId + 1 }
+            new { guildId = ApiTestIds.GuildId, channelId = ApiTestIds.ChannelId }
         );
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateChannel_rejects_a_channel_from_another_guild()
+    {
+        using HttpResponseMessage response = await SendAuthorizedJsonAsync(
+            HttpMethod.Post,
+            "/api/memberleave/create-channel",
+            new { guildId = ApiTestIds.GuildId, channelId = ApiTestIds.ChannelId + 1 }
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, await ApiTestData.CountMemberLeaveChannelsAsync(Host, ApiTestIds.GuildId));
+    }
+
+    [Fact]
+    public async Task CreateChannel_rejects_a_channel_that_cannot_be_resolved()
+    {
+        using HttpResponseMessage response = await SendAuthorizedJsonAsync(
+            HttpMethod.Post,
+            "/api/memberleave/create-channel",
+            new { guildId = ApiTestIds.GuildId, channelId = ApiTestIds.ChannelId + 2 }
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, await ApiTestData.CountMemberLeaveChannelsAsync(Host, ApiTestIds.GuildId));
     }
 
     [Fact]
