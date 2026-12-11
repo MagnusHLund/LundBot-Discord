@@ -81,6 +81,7 @@ namespace LundBot.Presentation
                 events.AddEventHandlers<GuildDownloadCompletedHandler>();
                 events.AddEventHandlers<GuildMemberUpdatedHandler>();
                 events.AddEventHandlers<GuildMemberAddedHandler>();
+                events.AddEventHandlers<GuildMemberRemovedHandler>();
                 events.AddEventHandlers<SessionCreatedHandler>();
                 events.AddEventHandlers<CommandExecutedHandler>();
                 events.AddEventHandlers<CommandErroredHandler>();

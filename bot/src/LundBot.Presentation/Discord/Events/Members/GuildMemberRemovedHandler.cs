@@ -16,6 +16,12 @@ namespace LundBot.Presentation.Discord.Events.Members
 
         public async Task HandleEventAsync(DiscordClient sender, GuildMemberRemovedEventArgs eventArgs)
         {
+            _logger.Information(
+                "Processing member leave for user {UserId} in guild {GuildId}.",
+                eventArgs.Member.Id,
+                eventArgs.Guild.Id
+            );
+
             using var scope = _serviceProvider.CreateScope();
             var memberLeaveService = scope.ServiceProvider.GetRequiredService<IMemberLeaveService>();
 
@@ -27,7 +33,7 @@ namespace LundBot.Presentation.Discord.Events.Members
 
             if (!notified)
             {
-                _logger.Debug(
+                _logger.Warning(
                     "Member-leave notification could not be sent for user {UserId} in guild {GuildId}.",
                     eventArgs.Member.Id,
                     eventArgs.Guild.Id
