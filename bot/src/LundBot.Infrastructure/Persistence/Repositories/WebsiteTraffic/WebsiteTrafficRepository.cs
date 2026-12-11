@@ -48,7 +48,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic
 
                 if (rowsAffected == 0)
                 {
-                    _logger.Debug("No website visit found for user. Cannot register invite link click.");
+                    _logger.Information("No website visit found for user. Cannot register invite link click.");
                     return false;
                 }
 
@@ -61,10 +61,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic
             }
         }
 
-        public async Task<bool> RegisterWebsiteVisitAsync(
-            byte[] hashedIpAddress,
-            int websiteTrafficAnalyticsChannelId
-        )
+        public async Task<bool> RegisterWebsiteVisitAsync(byte[] hashedIpAddress, int websiteTrafficAnalyticsChannelId)
         {
             WebsiteTrafficAnalytics websiteVisit = new WebsiteTrafficAnalytics
             {
@@ -81,7 +78,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic
             }
             catch (DbUpdateException ex) when (DatabaseUtils.IsUniqueConstraintViolation(ex))
             {
-                _logger.Debug("IP address has already been registered for website traffic.");
+                _logger.Information("IP address has already been registered for website traffic.");
                 return false;
             }
             catch (Exception ex)

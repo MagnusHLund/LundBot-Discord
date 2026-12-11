@@ -45,7 +45,7 @@ namespace LundBot.Application.Features.MemberJoin
 
             if (systemChannel is null)
             {
-                _logger.Debug("No system channel found for guild {GuildId}", guildId);
+                _logger.Information("No system channel found for guild {GuildId}", guildId);
                 return false;
             }
 
@@ -126,11 +126,7 @@ namespace LundBot.Application.Features.MemberJoin
 
         public async Task<bool> RemoveWelcomeMessageAsync(ulong guildId, ulong discordMemberId)
         {
-            _logger.Debug(
-                "Removing welcome message for user {UserId} in guild {GuildId}",
-                discordMemberId,
-                guildId
-            );
+            _logger.Debug("Removing welcome message for user {UserId} in guild {GuildId}", discordMemberId, guildId);
 
             MemberJoinMessage? welcomeMessage = await _memberJoinMessageRepository.GetByGuildAndJoinedUserIdAsync(
                 guildId,
@@ -174,11 +170,7 @@ namespace LundBot.Application.Features.MemberJoin
                 return false;
             }
 
-            _logger.Debug(
-                "Welcome message removed for user {UserId} in guild {GuildId}",
-                discordMemberId,
-                guildId
-            );
+            _logger.Debug("Welcome message removed for user {UserId} in guild {GuildId}", discordMemberId, guildId);
             return true;
         }
 

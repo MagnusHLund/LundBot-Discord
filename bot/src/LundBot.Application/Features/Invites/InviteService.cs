@@ -47,7 +47,7 @@ namespace LundBot.Application.Features.Invites
 
                 if (oldInvites is null)
                 {
-                    _logger.Debug(
+                    _logger.Information(
                         "Could not determine which invite was used for user {UserName} ({UserId}) joining guild {GuildName} ({GuildId}) because no previous invite snapshot exists.",
                         userJoined.Username,
                         userJoined.UserId,
