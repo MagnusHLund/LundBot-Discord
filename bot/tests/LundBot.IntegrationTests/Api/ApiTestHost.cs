@@ -56,6 +56,9 @@ public sealed class ApiTestHost
         discordChannelService.GetChannelAsync(ApiTestIds.ChannelId + 1).Returns(
             new DiscordChannelDto(ApiTestIds.ChannelId + 1, ApiTestIds.GuildId + 1)
         );
+        discordChannelService.GetChannelAsync(ApiTestIds.ChannelId + 2).Returns(
+            new DiscordChannelDto(ApiTestIds.ChannelId + 2, ApiTestIds.GuildId, canSendMessages: false)
+        );
         IDiscordMessageService discordMessageService = Substitute.For<IDiscordMessageService>();
 
         var trafficMessageService = Substitute.For<

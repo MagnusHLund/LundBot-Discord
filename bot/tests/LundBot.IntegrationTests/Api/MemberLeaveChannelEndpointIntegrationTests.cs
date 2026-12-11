@@ -76,6 +76,19 @@ public sealed class MemberLeaveChannelEndpointIntegrationTests : ApiIntegrationT
         using HttpResponseMessage response = await SendAuthorizedJsonAsync(
             HttpMethod.Post,
             "/api/memberleave/create-channel",
+            new { guildId = ApiTestIds.GuildId, channelId = ApiTestIds.ChannelId + 3 }
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, await ApiTestData.CountMemberLeaveChannelsAsync(Host, ApiTestIds.GuildId));
+    }
+
+    [Fact]
+    public async Task CreateChannel_rejects_a_channel_that_cannot_receive_messages()
+    {
+        using HttpResponseMessage response = await SendAuthorizedJsonAsync(
+            HttpMethod.Post,
+            "/api/memberleave/create-channel",
             new { guildId = ApiTestIds.GuildId, channelId = ApiTestIds.ChannelId + 2 }
         );
 

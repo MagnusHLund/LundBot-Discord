@@ -25,10 +25,10 @@ namespace LundBot.Application.Features.MemberLeave
         public async Task<MemberLeaveChannelCreateResultEnum> CreateChannelAsync(ulong channelId, ulong guildId)
         {
             DiscordChannelDto? channel = await _discordChannelService.GetChannelAsync(channelId);
-            if (channel is null || channel.GuildId != guildId)
+            if (channel is null || channel.GuildId != guildId || !channel.CanSendMessages)
             {
                 _logger.Warning(
-                    "Cannot configure member-leave notifications for guild {GuildId} with channel {ChannelId}: the channel is missing or belongs to another guild.",
+                    "Cannot configure member-leave notifications for guild {GuildId} with channel {ChannelId}: the channel is missing, belongs to another guild, or cannot receive messages.",
                     guildId,
                     channelId
                 );
