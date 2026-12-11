@@ -73,6 +73,7 @@ namespace LundBot.Presentation.Discord.Commands
                 commands.AddCommands<CreateRoleButtonCommand>();
                 commands.AddCommands<RemoveRoleButtonCommand>();
                 commands.AddCommands<PostMessageCommand>();
+                commands.AddCommands<PostForumCommand>();
                 commands.AddCommands<EditMessageCommand>();
                 commands.AddCommands<RemoveMessageCommand>();
 
@@ -88,6 +89,7 @@ namespace LundBot.Presentation.Discord.Commands
             commands.AddCommands<CreateRoleButtonCommand>(guildId.Value);
             commands.AddCommands<RemoveRoleButtonCommand>(guildId.Value);
             commands.AddCommands<PostMessageCommand>(guildId.Value);
+            commands.AddCommands<PostForumCommand>(guildId.Value);
             commands.AddCommands<EditMessageCommand>(guildId.Value);
             commands.AddCommands<RemoveMessageCommand>(guildId.Value);
         }

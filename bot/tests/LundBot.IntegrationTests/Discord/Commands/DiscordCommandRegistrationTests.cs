@@ -24,6 +24,7 @@ public sealed class DiscordCommandRegistrationTests
             typeof(CreateRoleButtonCommand),
             typeof(RemoveRoleButtonCommand),
             typeof(PostMessageCommand),
+            typeof(PostForumCommand),
             typeof(EditMessageCommand),
             typeof(RemoveMessageCommand),
         ];
@@ -42,6 +43,7 @@ public sealed class DiscordCommandRegistrationTests
                 "create-role-assignment-button",
                 "edit-message",
                 "ping",
+                "post-forum",
                 "post-message",
                 "random-map",
                 "remove-leaderboard",
