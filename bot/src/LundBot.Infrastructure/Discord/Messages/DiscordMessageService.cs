@@ -105,6 +105,32 @@ namespace LundBot.Infrastructure.Discord.Messages
             }
         }
 
+        public async Task<DiscordMessageDto?> CreateForumPostAsync(ulong channelId, string title, string content)
+        {
+            _logger.Information("Creating forum post in channel {ChannelId}...", channelId);
+
+            try
+            {
+                DiscordChannel channel = await _discordClient.GetChannelAsync(channelId);
+                if (channel is not DiscordForumChannel forumChannel)
+                {
+                    _logger.Warning("Channel {ChannelId} is not a forum channel.", channelId);
+                    return null;
+                }
+
+                DiscordForumPostStarter starter = await forumChannel.CreateForumPostAsync(
+                    new ForumPostBuilder().WithName(title).WithMessage(new DiscordMessageBuilder().WithContent(content))
+                );
+
+                return starter.Message.Map();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Failed to create forum post in channel {ChannelId}", channelId);
+                return null;
+            }
+        }
+
         public async Task<DiscordMessageDto?> SendMessageWithComponentsAsync(
             ulong channelId,
             string content,

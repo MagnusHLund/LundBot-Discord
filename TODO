@@ -4,4 +4,4 @@
 2. Create new table for warns, which has the warn reasons
 3. Remove MemberJoin messages after 30 days in the database only, as they can be considered irrelevant at that point
 4. Remove MemberJoin messages, in both database and discord chat, if the user leaves the guild
-5. random map command should also be able to handle multiplayer maps
+5. Random map command should also be able to handle multiplayer maps
