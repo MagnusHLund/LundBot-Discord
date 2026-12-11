@@ -6,6 +6,7 @@ namespace LundBot.Application.Discord.Messages
     {
         Task<DiscordMessageDto?> GetMessageAsync(ulong messageId, ulong channelId);
         Task<DiscordMessageDto?> SendMessageAsync(ulong channelId, DiscordMessageBuilderDto messageBuilderDto);
+        Task<DiscordMessageDto?> CreateForumPostAsync(ulong channelId, string title, string content);
         Task<DiscordMessageDto?> SendMessageWithComponentsAsync(
             ulong channelId,
             string content,
