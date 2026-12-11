@@ -78,106 +78,116 @@ Note that you must have jq installed.
 
 ## Commands
 
+The command names and options below match the registered slash commands.
+
 ### Leaderboards
 
-Creates a leaderboard of the specific type.
-There can only be one leaderboard per channel.
-Creating a leaderboard returns a message only visible to the one that sent the command, along with a message created by the bot, which creates the actual leaderboard message in a channel.
+Creates a leaderboard of the selected type. There can only be one leaderboard per channel. The command creates a public leaderboard message and sends the invoker an ephemeral response.
 
-Minimum permission: Administrator
-
-Command: `/create_leaderboard`
+Command: `/create-leaderboard` (Administrator)
 
 Parameters:
 
-1. Text **channel** that that he leaderboard will be in.
-2. **Type** of leaderboard. For example **Upvote** leaderboard.
-3. **Title** of the leaderboard. Max 64 characters.
-4. **Message** displayed above the title. Used to be more descriptive of what the leaderboard is for. Max 256 characters.
+1. **channel** — Text channel to place the leaderboard in.
+2. **type** — Leaderboard type: `Upvote`, `Invite`, or `Warning`.
+3. **title** — Title, 1–64 characters.
+4. **message** — Optional text above the title, up to 256 characters.
 
-You can also remove a leaderboard.
-This will remove the message(s) that the leaderboard uses in its channel, along with all related data in the database.
-The response message is only visible to the one that sent the command.
+Removes the selected leaderboard and its related data. The command requires confirmation and responds ephemerally.
 
-Minimum permission: Administrator
-
-Command: `/remove_leaderboard`
+Command: `/remove-leaderboard` (Administrator)
 
 Parameters:
 
-1. **Channel** that the leaderboard is located within.
-2. **Confirm** is a boolean value, which ensures you got a little bit of extra time before you might accidentally remove the wrong leaderboard.
+1. **channel** — Leaderboard channel ID, with autocomplete suggestions.
+2. **confirm** — Boolean confirmation. Must be `true` to remove the leaderboard.
 
-#### Upvote leaderboard
+The upvote leaderboard lets members upvote other server members. A member can upvote the same target only once per leaderboard.
 
-The upvote leaderboard allows people to upvote other server members.
-The upvoter member can only upvote the same target member once.
-
-To upvote, you have to use the upvote command.
-
-##### Upvote command
-
-Upvotes another person in an upvote leaderboard.
-
-Minimum permission: Anyone
-
-Command: `/upvote`
+Command: `/upvote` (Anyone)
 
 Parameters:
 
-1. **Channel** that the leaderboard is located within.
-2. **User** to upvote on the leaderboard.
+1. **channel** — Channel ID of the upvote leaderboard, with autocomplete suggestions.
+2. **user** — Server member to upvote.
 
-#### Invite leaderboard
+The warning leaderboard allows a member to be warned multiple times. The user is not notified by the command.
 
-The invite leaderboard keeps track of who has invited the most users, that have ended up joining.
-So its not purely invites. Its invite and then join from that invite.
-
-The bot has to be active to track the leaderboard, as the data can not be directly pulled from Discord.
-It gets tracked by the bot itself.
-
-#### Warnings leaderboard
-
-The warn leaderboard is closely related to the upvote leaderboard.
-The main difference is that you can warn the user multiple times.
-Ideally a warnings leaderboard should be in a channel, only accessible to admins.
-
-A future feature would be that the warnings leaderboard would also show warn reasons.
-Bot that has not yet been implemented and requires a new database table.
-
-##### Warn command
-
-Used to register a warning for a warnings leaderboard.
-
-Minimum permission: Administrator
-
-Command: `/warn`
+Command: `/warn` (Administrator)
 
 Parameters:
 
-1. **Channel** that the leaderboard is located within.
-2. **User** to warn on the leaderboard.
+1. **channel** — Channel ID of the warning leaderboard, with autocomplete suggestions.
+2. **user** — Server member to register a warning for.
+
+Invite leaderboards track members who join through tracked invite links. The bot must be online to observe invite-use changes.
+
+### Messages
+
+Posts a message as LundBot.
+
+Command: `/post-message` (Administrator)
+
+Parameters:
+
+1. **channel** — Channel where LundBot will post.
+2. **content** — Message content, 1–2,000 characters.
+
+Edits a message posted by LundBot. The message must be in the current server and authored by LundBot.
+
+Command: `/edit-message` (Administrator)
+
+Parameters:
+
+1. **message_link** — Link to the LundBot message to edit.
+2. **content** — Replacement content, 1–2,000 characters.
+
+Removes a message posted by LundBot. The message must be in the current server and authored by LundBot.
+
+Command: `/remove-message` (Administrator)
+
+Parameters:
+
+1. **message** — Link to the LundBot message to remove.
+2. **confirm** — Boolean confirmation. Must be `true` to remove the message.
+
+### Role assignment buttons
+
+Adds a role assignment button to a message authored by LundBot. The selected role must be assignable by the bot.
+
+Command: `/create-role-assignment-button` (Administrator)
+
+Parameters:
+
+1. **message_link** — Link to the message that will receive the button.
+2. **label** — Button text, 1–80 characters.
+3. **role** — Role assigned when members click the button.
+
+Removes the selected role assignment button from a message authored by LundBot.
+
+Command: `/remove-role-assignment-button` (Administrator)
+
+Parameters:
+
+1. **message_link** — Link to the message containing the button.
+2. **role** — Role button to remove.
 
 ### Random map
 
-You can get the bot to return a random Infinite Warfare zombies map.
-The response is only visible to the person that sent the command.
+Selects a random Infinite Warfare Zombies or Multiplayer map. The response is ephemeral by default.
 
-Minimum permission: Anyone
+Command: `/random-map` (Anyone)
 
-Command: `/random_map`
+Parameters:
 
-Parameters: none
+1. **map-type** — `Zombies` or `Multiplayer`. Defaults to `Zombies`.
+2. **only-you** — Whether the response is ephemeral. Defaults to `true`.
 
 ### Ping
 
-The ping command is the most basic.
-It basically just checks if the bot is accessible through commands.
-The bot will return the response "pong". The response is only visible to the person that wrote the command.
+Checks whether the bot responds to commands. The response is ephemeral.
 
-Minimum permission: Administrator
-
-Command: `/ping`
+Command: `/ping` (Administrator)
 
 Parameters: none
 
