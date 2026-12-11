@@ -2,7 +2,7 @@ using DSharpPlus;
 using DSharpPlus.EventArgs;
 using LundBot.Application.Features.MemberLeave;
 
-namespace LundBot.Presentation.Discord.Events
+namespace LundBot.Presentation.Discord.Events.Members
 {
     public sealed class GuildMemberRemovedHandler : IEventHandler<GuildMemberRemovedEventArgs>
     {
