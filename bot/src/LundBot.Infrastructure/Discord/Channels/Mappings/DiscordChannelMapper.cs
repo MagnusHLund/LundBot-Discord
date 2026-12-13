@@ -8,10 +8,14 @@ namespace LundBot.Infrastructure.Discord.Channels.Mappings
     {
         public static DiscordChannelDto Map(this DiscordChannel channel)
         {
+            DiscordPermissions permissions = channel.PermissionsFor(channel.Guild.CurrentMember);
+            bool isMessageChannel = channel.Type is DiscordChannelType.Text or DiscordChannelType.News;
             bool canSendMessages =
-                channel.Type is DiscordChannelType.Text or DiscordChannelType.News;
+                isMessageChannel && permissions.HasPermission(DiscordPermission.SendMessages);
+            bool canCreateInvites = isMessageChannel && permissions.HasPermission(DiscordPermission.CreateInvite);
+            bool canManageMessages = isMessageChannel && permissions.HasPermission(DiscordPermission.ManageMessages);
 
-            return new DiscordChannelDto(channel.Id, channel.Guild.Id, canSendMessages);
+            return new DiscordChannelDto(channel.Id, channel.Guild.Id, canSendMessages, canCreateInvites, canManageMessages);
         }
     }
 }

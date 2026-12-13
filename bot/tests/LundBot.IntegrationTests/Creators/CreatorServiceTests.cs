@@ -1,0 +1,168 @@
+using LundBot.Application.Discord.Channels;
+using LundBot.Application.Discord.Invites;
+using LundBot.Application.Discord.Roles;
+using LundBot.Application.Features.Creators;
+using LundBot.Application.Features.Creators.Dtos;
+using LundBot.Domain.Creators;
+using NSubstitute;
+using Xunit;
+
+namespace LundBot.IntegrationTests.Creators;
+
+public sealed class CreatorServiceTests
+{
+    private const ulong GuildId = 1531717575338102913;
+    private const ulong ChannelId = 1531717575338102914;
+    private const ulong UserId = 1531717575338102915;
+    private const string InviteCode = "creatorInvite";
+    private const string VideoUrl = "https://youtu.be/videoId";
+
+    private readonly ICreatorRepository _repository = Substitute.For<ICreatorRepository>();
+    private readonly IDiscordChannelService _channelService = Substitute.For<IDiscordChannelService>();
+    private readonly IDiscordInviteService _inviteService = Substitute.For<IDiscordInviteService>();
+    private readonly IDiscordRoleService _roleService = Substitute.For<IDiscordRoleService>();
+    private readonly ICreatorStreamingPlatformService _platformService = Substitute.For<ICreatorStreamingPlatformService>();
+
+    [Fact]
+    public async Task ValidateAdvertisementAsync_AcceptsRegisteredVideoWithCreatorInvite()
+    {
+        CreatorProfile profile = SetUpRegisteredCreator($"Description with https://discord.gg/{InviteCode}");
+        _repository.TryRecordAdvertisementAsync(profile.Id, 1200, Arg.Any<DateTime>()).Returns(true);
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            VideoUrl
+        );
+
+        Assert.False(result.ShouldDelete);
+        await _repository.Received(1).TryRecordAdvertisementAsync(profile.Id, 1200, Arg.Any<DateTime>());
+    }
+
+    [Fact]
+    public async Task ValidateAdvertisementAsync_RejectsVideoMissingCreatorInvite()
+    {
+        CreatorProfile profile = SetUpRegisteredCreator("Description without the invite");
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            VideoUrl
+        );
+
+        Assert.True(result.ShouldDelete);
+        Assert.NotNull(result.Reason);
+        await _repository.DidNotReceive().TryRecordAdvertisementAsync(
+            profile.Id,
+            Arg.Any<int>(),
+            Arg.Any<DateTime>()
+        );
+    }
+
+    [Fact]
+    public async Task ValidateAdvertisementAsync_RejectsContentFromAnUnregisteredProviderAccount()
+    {
+        CreatorProfile profile = SetUpRegisteredCreator($"Description with {InviteCode}");
+        _platformService.ResolvePublishedContentAsync(VideoUrl).Returns(
+            new CreatorPublishedContentDto(CreatorPlatformEnum.YouTube, "someOtherChannel", InviteCode)
+        );
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            VideoUrl
+        );
+
+        Assert.True(result.ShouldDelete);
+        await _repository.DidNotReceive().TryRecordAdvertisementAsync(
+            profile.Id,
+            Arg.Any<int>(),
+            Arg.Any<DateTime>()
+        );
+    }
+
+    [Fact]
+    public async Task ValidateAdvertisementAsync_RejectsPostsDuringCreatorCooldownWithoutProviderLookup()
+    {
+        CreatorProfile profile = SetUpRegisteredCreator("Description with invite");
+        profile.LastAdvertisedAtUtc = DateTime.UtcNow.AddMinutes(-10);
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            VideoUrl
+        );
+
+        Assert.True(result.ShouldDelete);
+        Assert.Contains("advertised recently", result.Reason ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        await _platformService.DidNotReceive().ResolvePublishedContentAsync(Arg.Any<string>());
+        await _repository.DidNotReceive().TryRecordAdvertisementAsync(
+            profile.Id,
+            Arg.Any<int>(),
+            Arg.Any<DateTime>()
+        );
+    }
+
+    [Fact]
+    public async Task ValidateAdvertisementAsync_IgnoresMessagesOutsideConfiguredAdvertisingChannel()
+    {
+        _repository.GetSettingsByGuildIdAsync(GuildId).Returns(
+            new CreatorGuildSettings(GuildId, advertisingChannelId: ChannelId + 1)
+        );
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            "anything"
+        );
+
+        Assert.False(result.ShouldDelete);
+        Assert.Null(result.Reason);
+    }
+
+    [Fact]
+    public async Task ConfigureAdvertisingChannelAsync_RejectsChannelWithoutManageMessagesPermission()
+    {
+        _channelService.GetChannelAsync(ChannelId).Returns(
+            new DiscordChannelDto(ChannelId, GuildId, canSendMessages: true, canCreateInvites: true, canManageMessages: false)
+        );
+
+        CreatorAdvertisingChannelConfigurationResultEnum result = await CreateService().ConfigureAdvertisingChannelAsync(
+            GuildId,
+            ChannelId
+        );
+
+        Assert.Equal(CreatorAdvertisingChannelConfigurationResultEnum.InvalidChannel, result);
+        await _repository.DidNotReceive().SaveAdvertisingChannelIdAsync(Arg.Any<ulong>(), Arg.Any<ulong>());
+    }
+
+    private CreatorProfile SetUpRegisteredCreator(string description)
+    {
+        CreatorProfile profile = new(GuildId, UserId, InviteCode) { Id = 17 };
+        CreatorAccount account = new(
+            profile.Id,
+            GuildId,
+            CreatorPlatformEnum.YouTube,
+            "youtubeChannelId",
+            "Creator",
+            "https://www.youtube.com/channel/youtubeChannelId"
+        );
+        _repository.GetSettingsByGuildIdAsync(GuildId).Returns(
+            new CreatorGuildSettings(GuildId, advertisingChannelId: ChannelId)
+        );
+        _repository.GetProfileAsync(GuildId, UserId).Returns(profile);
+        _repository.GetAccountsForProfileAsync(profile.Id).Returns((IReadOnlyList<CreatorAccount>)new[] { account });
+        _platformService.ResolvePublishedContentAsync(VideoUrl).Returns(
+            new CreatorPublishedContentDto(CreatorPlatformEnum.YouTube, account.ProviderAccountId, description)
+        );
+        return profile;
+    }
+
+    private CreatorService CreateService() =>
+        new(_repository, _channelService, _inviteService, _roleService, _platformService);
+}

@@ -2,6 +2,7 @@ using DSharpPlus;
 using DSharpPlus.Commands;
 using LundBot.Presentation.Config;
 using LundBot.Presentation.Discord.Bot;
+using LundBot.Presentation.Discord.Creators;
 using LundBot.Presentation.Discord.InfiniteWarfare.Maps;
 using LundBot.Presentation.Discord.Leaderboards.Commands;
 using LundBot.Presentation.Discord.Messages;
@@ -76,6 +77,11 @@ namespace LundBot.Presentation.Discord.Commands
                 commands.AddCommands<PostForumCommand>();
                 commands.AddCommands<EditMessageCommand>();
                 commands.AddCommands<RemoveMessageCommand>();
+                commands.AddCommands<ConfigureCreatorsCommand>();
+                commands.AddCommands<SetCreatorCooldownCommand>();
+                commands.AddCommands<RegisterCreatorCommand>();
+                commands.AddCommands<UnregisterCreatorCommand>();
+                commands.AddCommands<ListCreatorInvitesCommand>();
 
                 return;
             }
@@ -92,6 +98,11 @@ namespace LundBot.Presentation.Discord.Commands
             commands.AddCommands<PostForumCommand>(guildId.Value);
             commands.AddCommands<EditMessageCommand>(guildId.Value);
             commands.AddCommands<RemoveMessageCommand>(guildId.Value);
+            commands.AddCommands<ConfigureCreatorsCommand>(guildId.Value);
+            commands.AddCommands<SetCreatorCooldownCommand>(guildId.Value);
+            commands.AddCommands<RegisterCreatorCommand>(guildId.Value);
+            commands.AddCommands<UnregisterCreatorCommand>(guildId.Value);
+            commands.AddCommands<ListCreatorInvitesCommand>(guildId.Value);
         }
     }
 }

@@ -1,0 +1,9 @@
+### Configure the creator advertising channel
+POST {{baseUrl}}/api/creators/advertising-channel
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{
+  "guildId": {{guildId}},
+  "channelId": {{channelId}}
+}

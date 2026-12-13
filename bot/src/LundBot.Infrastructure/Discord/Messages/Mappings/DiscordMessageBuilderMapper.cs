@@ -9,6 +9,11 @@ namespace LundBot.Infrastructure.Discord.Messages.Mappings
         {
             var builder = new DiscordMessageBuilder().WithContent(messageBuilder.Content);
 
+            if (messageBuilder.SuppressMentions)
+            {
+                builder.WithAllowedMentions(Array.Empty<IMention>());
+            }
+
             if (messageBuilder.ReplyToMessageId.HasValue)
             {
                 builder.WithReply(messageBuilder.ReplyToMessageId.Value);

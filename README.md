@@ -75,6 +75,7 @@ Note that you must have jq installed.
 7. Get random IW zombies map
 8. Basic telemetry for website navigation, through endpoints
 9. Protected endpoints for administration purposes of commands, leaderboards and server info.
+10. Creator signups with non-expiring invite links and manual ad validation for Twitch, YouTube, and Kick links.
 
 ## Commands
 
@@ -190,6 +191,58 @@ Checks whether the bot responds to commands. The response is ephemeral.
 Command: `/ping` (Administrator)
 
 Parameters: none
+
+### Creators
+
+Configures creator registration and manually submitted advertisements.
+
+Command: `/configure-creators` (Administrator)
+
+Parameters:
+
+1. **creator-role** — Role assigned when a member registers. Lundbot needs `Manage Roles`, and the role must be below Lundbot's highest role.
+
+Configure the advertising channel with the authenticated `POST /api/creators/advertising-channel` endpoint. Its JSON body contains `guildId` and `channelId`. Lundbot must have `Send Messages`, `Create Invite`, and `Manage Messages` in that channel. It creates creator invites there.
+
+`/creator-register` is an Administrator command that registers a selected member and privately returns their unique, non-expiring invite for the administrator to send to them. Register one account per platform for each Discord member.
+
+Command: `/creator-register` (Administrator)
+
+Parameters:
+
+1. **creator** — Member being registered.
+2. **platform** — `Twitch`, `YouTube`, or `Kick`.
+3. **account** — Twitch/Kick channel name or URL, or YouTube channel ID, `@handle`, or channel URL.
+
+`/creator-unregister` removes the current member's registration for a platform. Lundbot removes the Creator role when the member has no linked accounts left.
+
+Command: `/creator-unregister` (Anyone)
+
+Parameters:
+
+1. **platform** — `Twitch`, `YouTube`, or `Kick`.
+
+`/creator-invites` lists the registered members, linked accounts, and invite URLs privately to an administrator.
+
+Command: `/creator-invites` (Administrator)
+
+Creators can advertise once every 20 hours by default. An administrator can change the per-creator cooldown from 1 to 168 hours with `/set-creator-cooldown`. Only validated posts start the cooldown.
+
+Command: `/set-creator-cooldown` (Administrator)
+
+When a message is posted in the advertising channel, Lundbot deletes it and DMs the author unless a linked Twitch channel bio, YouTube video description, or Kick channel description contains that creator's invite code. The linked channel or video must belong to an account registered to that Discord member. Lundbot checks the invite only and does not check whether the content is Call of Duty; creators are responsible for advertising CoD content.
+
+Enable the privileged **Message Content** intent for the bot in the Discord Developer Portal. Set these provider values through environment variables (for example in `.env`) rather than committing secrets:
+
+```text
+CreatorIntegrations__Twitch__ClientId=
+CreatorIntegrations__Twitch__ClientSecret=
+CreatorIntegrations__YouTube__ApiKey=
+CreatorIntegrations__Kick__ClientId=
+CreatorIntegrations__Kick__ClientSecret=
+```
+
+Create developer credentials for Twitch and Kick, and a Google Cloud API key with the YouTube Data API enabled. Posts can be checked only when the relevant provider integration is configured.
 
 ## Endpoints
 

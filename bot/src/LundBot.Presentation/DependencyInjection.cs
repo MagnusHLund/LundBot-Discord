@@ -2,15 +2,18 @@ using System.Net;
 using DSharpPlus;
 using DSharpPlus.Commands;
 using DSharpPlus.Extensions;
+using LundBot.Application.Features.Creators;
 using LundBot.Presentation.Api.Authentication;
 using LundBot.Presentation.Api.Middleware;
 using LundBot.Presentation.Config;
 using LundBot.Presentation.Discord.Bot;
 using LundBot.Presentation.Discord.Commands;
+using LundBot.Presentation.Discord.Creators;
 using LundBot.Presentation.Discord.Events.Bot;
 using LundBot.Presentation.Discord.Events.Guilds;
 using LundBot.Presentation.Discord.Events.Interactions;
 using LundBot.Presentation.Discord.Events.Members;
+using LundBot.Presentation.Discord.Events.Messages;
 using LundBot.Presentation.Discord.Interactions;
 using LundBot.Presentation.Discord.Leaderboards.BackgroundServices;
 using Microsoft.AspNetCore.Authentication;
@@ -63,7 +66,7 @@ namespace LundBot.Presentation
         private static IServiceCollection AddDiscord(this IServiceCollection services, IConfiguration configuration)
         {
             string discordToken = configuration["Discord:Token"] ?? "";
-            DiscordIntents intents = DiscordIntents.AllUnprivileged | DiscordIntents.GuildMembers;
+            DiscordIntents intents = DiscordIntents.AllUnprivileged | DiscordIntents.GuildMembers | DiscordIntents.MessageContents;
 
             services.AddDiscordClient(discordToken, intents);
             services.AddCommandsExtension((_, extension) => { });
@@ -86,6 +89,7 @@ namespace LundBot.Presentation
                 events.AddEventHandlers<CommandExecutedHandler>();
                 events.AddEventHandlers<CommandErroredHandler>();
                 events.AddEventHandlers<GuildCreatedHandler>();
+                events.AddEventHandlers<CreatorAdvertisementMessageCreatedHandler>();
             });
 
             return services;
@@ -94,7 +98,6 @@ namespace LundBot.Presentation
         private static IServiceCollection AddServices(this IServiceCollection services)
         {
             services.AddSingleton<IDiscordInteractionService, DiscordInteractionService>();
-
             return services;
         }
 

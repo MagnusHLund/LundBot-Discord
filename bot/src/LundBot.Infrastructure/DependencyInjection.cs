@@ -4,6 +4,7 @@ using LundBot.Application.Discord.Bot;
 using LundBot.Application.Discord.Channels;
 using LundBot.Application.Discord.Commands;
 using LundBot.Application.Discord.Guilds;
+using LundBot.Application.Discord.Invites;
 using LundBot.Application.Discord.Members;
 using LundBot.Application.Discord.Messages;
 using LundBot.Application.Discord.Moderation;
@@ -13,14 +14,17 @@ using LundBot.Application.Discord.Users;
 using LundBot.Application.Features.Leaderboards.Contracts;
 using LundBot.Application.Features.MemberJoin;
 using LundBot.Application.Features.MemberLeave;
+using LundBot.Application.Features.Creators;
 using LundBot.Application.Features.Moderation;
 using LundBot.Application.Features.WebsiteTraffic;
 using LundBot.Infrastructure.Caching;
+using LundBot.Infrastructure.Creators;
 using LundBot.Infrastructure.Discord.Bot;
 using LundBot.Infrastructure.Discord.Channels;
 using LundBot.Infrastructure.Discord.Commands;
 using LundBot.Infrastructure.Discord.Configuration;
 using LundBot.Infrastructure.Discord.Guilds;
+using LundBot.Infrastructure.Discord.Invites;
 using LundBot.Infrastructure.Discord.Members;
 using LundBot.Infrastructure.Discord.Messages;
 using LundBot.Infrastructure.Discord.Moderation;
@@ -31,6 +35,7 @@ using LundBot.Infrastructure.Persistence;
 using LundBot.Infrastructure.Persistence.Repositories.Leaderboards;
 using LundBot.Infrastructure.Persistence.Repositories.MemberJoin;
 using LundBot.Infrastructure.Persistence.Repositories.MemberLeave;
+using LundBot.Infrastructure.Persistence.Repositories.Creators;
 using LundBot.Infrastructure.Persistence.Repositories.Moderation;
 using LundBot.Infrastructure.Persistence.Repositories.WebsiteTraffic;
 using LundBot.Infrastructure.Queues;
@@ -49,6 +54,7 @@ namespace LundBot.Infrastructure
         {
             services.AddDatabase(configuration);
             services.AddConfiguration(configuration);
+            services.AddHttpClient<ICreatorStreamingPlatformService, CreatorStreamingPlatformService>();
 
             services.AddServices();
             services.AddRepositories();
@@ -89,6 +95,7 @@ namespace LundBot.Infrastructure
             services.AddSingleton<IDiscordModerationService, DiscordModerationService>();
             services.AddSingleton<IDiscordRoleService, DiscordRoleService>();
             services.AddSingleton<IDiscordStickerService, DiscordStickerService>();
+            services.AddSingleton<IDiscordInviteService, DiscordInviteService>();
 
             return services;
         }
@@ -103,6 +110,7 @@ namespace LundBot.Infrastructure
             services.AddScoped<ILeaderboardMessageRepository, LeaderboardMessageRepository>();
             services.AddScoped<IMemberJoinMessageRepository, MemberJoinMessageRepository>();
             services.AddScoped<IMemberLeaveChannelRepository, MemberLeaveChannelRepository>();
+            services.AddScoped<ICreatorRepository, CreatorRepository>();
             services.AddScoped<ILeaderboardScoreRepository, LeaderboardScoreRepository>();
             services.AddScoped<IWebsiteTrafficRepository, WebsiteTrafficRepository>();
             services.AddScoped<IAutoKickRolesRepository, AutoKickRolesRepository>();
@@ -121,6 +129,7 @@ namespace LundBot.Infrastructure
         )
         {
             services.Configure<DiscordIntegrationConfig>(configuration.GetSection("Discord"));
+            services.Configure<CreatorIntegrationsOptions>(configuration.GetSection("CreatorIntegrations"));
 
             return services;
         }

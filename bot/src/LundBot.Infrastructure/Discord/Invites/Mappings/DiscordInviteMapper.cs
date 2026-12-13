@@ -10,7 +10,15 @@ namespace LundBot.Infrastructure.Discord.Invites.Mappings
         public static DiscordInviteDto Map(this DiscordInvite invite)
         {
             DiscordUserDto? inviter = invite.Inviter is null ? null : DiscordUserMapper.Map(invite.Inviter);
-            return new DiscordInviteDto(inviteCode: invite.Code, uses: invite.Uses, inviter: inviter);
+            return new DiscordInviteDto(
+                inviteCode: invite.Code,
+                uses: invite.Uses,
+                inviter: inviter,
+                guildId: invite.Guild?.Id,
+                maxAge: invite.MaxAge,
+                expiresAt: invite.ExpiresAt,
+                isRevoked: invite.IsRevoked
+            );
         }
 
         public static IReadOnlyList<DiscordInviteDto> Map(this IReadOnlyList<DiscordInvite> invites)

@@ -3,6 +3,7 @@ using LundBot.Domain.Leaderboards;
 using LundBot.Domain.MemberLeave;
 using LundBot.Domain.MemberJoin;
 using LundBot.Domain.Moderation;
+using LundBot.Domain.Creators;
 using LundBot.Domain.WebsiteTraffic;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -22,6 +23,9 @@ namespace LundBot.Infrastructure.Persistence
         public DbSet<MemberLeaveChannel> MemberLeaveChannels { get; set; } = null!;
         public DbSet<WebsiteTrafficAnalyticsChannel> WebsiteTrafficAnalyticsChannels { get; set; } = null!;
         public DbSet<AutoKickRole> AutoKickRoles { get; set; } = null!;
+        public DbSet<CreatorProfile> CreatorProfiles { get; set; } = null!;
+        public DbSet<CreatorAccount> CreatorAccounts { get; set; } = null!;
+        public DbSet<CreatorGuildSettings> CreatorGuildSettings { get; set; } = null!;
 
         public LundBotDbContext() { }
 
@@ -43,6 +47,9 @@ namespace LundBot.Infrastructure.Persistence
             ConfigureMemberLeaveChannels(modelBuilder.Entity<MemberLeaveChannel>(), isMySql);
             ConfigureWebsiteTrafficChannels(modelBuilder.Entity<WebsiteTrafficAnalyticsChannel>(), isMySql);
             ConfigureAutoKickRoles(modelBuilder.Entity<AutoKickRole>(), isMySql);
+            ConfigureCreatorProfiles(modelBuilder.Entity<CreatorProfile>(), isMySql);
+            ConfigureCreatorAccounts(modelBuilder.Entity<CreatorAccount>(), isMySql);
+            ConfigureCreatorGuildSettings(modelBuilder.Entity<CreatorGuildSettings>(), isMySql);
 
             if (isSqlite)
             {
@@ -410,6 +417,122 @@ namespace LundBot.Infrastructure.Persistence
 
             entity.HasIndex(e => e.GuildId).HasDatabaseName("RolesThatTriggerKicks_index_1");
             entity.HasIndex(e => e.RoleId).IsUnique().HasDatabaseName("RolesThatTriggerKicks_index_2");
+        }
+
+        private static void ConfigureCreatorProfiles(EntityTypeBuilder<CreatorProfile> entity, bool isMySql)
+        {
+            entity.ToTable("CreatorProfiles");
+
+            entity.HasKey(e => e.Id);
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.Id).HasColumnName("CreatorProfileId").ValueGeneratedOnAdd(),
+                isMySql,
+                "int unsigned"
+            );
+
+            ConfigureMySqlColumnType(entity.Property(e => e.GuildId).IsRequired(), isMySql, "bigint unsigned");
+            ConfigureMySqlColumnType(entity.Property(e => e.DiscordUserId).IsRequired(), isMySql, "bigint unsigned");
+            ConfigureMySqlColumnType(entity.Property(e => e.LastAdvertisedAtUtc), isMySql, "datetime(3)");
+            PropertyBuilder<string> inviteCode = ConfigureMySqlColumnType(
+                entity.Property(e => e.InviteCode).IsRequired(),
+                isMySql,
+                "varchar(64)"
+            );
+            if (isMySql)
+            {
+                inviteCode.UseCollation("utf8mb4_bin");
+            }
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql(GetCreatedAtDefaultSql(isMySql)),
+                isMySql,
+                "datetime(3)"
+            );
+
+            entity
+                .HasIndex(e => new { e.GuildId, e.DiscordUserId })
+                .IsUnique()
+                .HasDatabaseName("CreatorProfiles_index_1");
+            entity.HasIndex(e => e.InviteCode).IsUnique().HasDatabaseName("CreatorProfiles_index_2");
+        }
+
+        private static void ConfigureCreatorAccounts(EntityTypeBuilder<CreatorAccount> entity, bool isMySql)
+        {
+            entity.ToTable("CreatorAccounts");
+
+            entity.HasKey(e => e.Id);
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.Id).HasColumnName("CreatorAccountId").ValueGeneratedOnAdd(),
+                isMySql,
+                "int unsigned"
+            );
+
+            ConfigureMySqlColumnType(entity.Property(e => e.CreatorProfileId).IsRequired(), isMySql, "int unsigned");
+            ConfigureMySqlColumnType(entity.Property(e => e.GuildId).IsRequired(), isMySql, "bigint unsigned");
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.Platform).HasConversion<string>().IsRequired(),
+                isMySql,
+                "varchar(16)"
+            );
+            PropertyBuilder<string> providerAccountId = ConfigureMySqlColumnType(
+                entity.Property(e => e.ProviderAccountId).IsRequired(),
+                isMySql,
+                "varchar(128)"
+            );
+            if (isMySql)
+            {
+                providerAccountId.UseCollation("utf8mb4_bin");
+            }
+            ConfigureMySqlColumnType(entity.Property(e => e.DisplayName).IsRequired(), isMySql, "varchar(128)");
+            ConfigureMySqlColumnType(entity.Property(e => e.AccountUrl).IsRequired(), isMySql, "varchar(512)");
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql(GetCreatedAtDefaultSql(isMySql)),
+                isMySql,
+                "datetime(3)"
+            );
+
+            entity
+                .HasIndex(e => new { e.CreatorProfileId, e.Platform })
+                .IsUnique()
+                .HasDatabaseName("CreatorAccounts_index_1");
+            entity
+                .HasIndex(e => new { e.GuildId, e.Platform, e.ProviderAccountId })
+                .IsUnique()
+                .HasDatabaseName("CreatorAccounts_index_2");
+
+            entity
+                .HasOne(e => e.CreatorProfile)
+                .WithMany(p => p.Accounts)
+                .HasForeignKey(e => e.CreatorProfileId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_creator_accounts_profiles");
+        }
+
+        private static void ConfigureCreatorGuildSettings(EntityTypeBuilder<CreatorGuildSettings> entity, bool isMySql)
+        {
+            entity.ToTable("CreatorGuildSettings");
+
+            entity.HasKey(e => e.Id);
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.Id).HasColumnName("CreatorGuildSettingsId").ValueGeneratedOnAdd(),
+                isMySql,
+                "int unsigned"
+            );
+
+            ConfigureMySqlColumnType(entity.Property(e => e.GuildId).IsRequired(), isMySql, "bigint unsigned");
+            ConfigureMySqlColumnType(entity.Property(e => e.AdvertisingChannelId), isMySql, "bigint unsigned");
+            ConfigureMySqlColumnType(entity.Property(e => e.CreatorRoleId), isMySql, "bigint unsigned");
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.CooldownMinutes).HasDefaultValue(1200).IsRequired(),
+                isMySql,
+                "int"
+            );
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql(GetCreatedAtDefaultSql(isMySql)),
+                isMySql,
+                "datetime(3)"
+            );
+
+            entity.HasIndex(e => e.GuildId).IsUnique().HasDatabaseName("CreatorGuildSettings_index_1");
         }
 
         private static string GetCreatedAtDefaultSql(bool isMySql) =>
