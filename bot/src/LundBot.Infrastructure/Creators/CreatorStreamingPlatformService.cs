@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Web;
 using LundBot.Application.Features.Creators;
 using LundBot.Application.Features.Creators.Dtos;
 using LundBot.Domain.Creators;
@@ -71,12 +72,15 @@ namespace LundBot.Infrastructure.Creators
                 {
                     broadcasterId = await GetTwitchContentOwnerIdAsync("clips", segments[2], "broadcaster_id");
                 }
-                else if (TryGetTwitchLogin(uri) is string login)
+                else if (TryGetTwitchLogin(uri) is string resolvedLogin)
                 {
-                    broadcasterId = (await ResolveTwitchAccountAsync(login))?.ProviderAccountId;
+                    broadcasterId = (await ResolveTwitchAccountAsync(resolvedLogin))?.ProviderAccountId;
                 }
 
-                string? description = broadcasterId is null ? null : await GetTwitchDescriptionAsync(broadcasterId);
+                string? channelLogin = TryGetTwitchLogin(uri);
+                string? description = broadcasterId is null
+                    ? null
+                    : await GetTwitchDescriptionAsync(broadcasterId, channelLogin);
                 return broadcasterId is null || description is null
                     ? null
                     : new CreatorPublishedContentDto(CreatorPlatformEnum.Twitch, broadcasterId, description);
@@ -108,6 +112,14 @@ namespace LundBot.Infrastructure.Creators
                         new[] { description, title }.Where(value => !string.IsNullOrWhiteSpace(value))
                     );
                 }
+                if (!string.IsNullOrWhiteSpace(slug))
+                {
+                    description = string.Join(
+                        Environment.NewLine,
+                        description,
+                        await GetKickPublicPageTextAsync(slug)
+                    );
+                }
                 return string.IsNullOrWhiteSpace(broadcasterId)
                     ? null
                     : new CreatorPublishedContentDto(CreatorPlatformEnum.Kick, broadcasterId, description);
@@ -124,7 +136,7 @@ namespace LundBot.Infrastructure.Creators
             !string.IsNullOrWhiteSpace(_config.Kick.ClientId)
             && !string.IsNullOrWhiteSpace(_config.Kick.ClientSecret);
 
-        private async Task<string?> GetTwitchDescriptionAsync(string providerAccountId)
+        private async Task<string?> GetTwitchDescriptionAsync(string providerAccountId, string? login)
         {
             string? token = await GetTwitchAccessTokenAsync();
             if (token is null)
@@ -137,6 +149,7 @@ namespace LundBot.Infrastructure.Creators
                 $"https://api.twitch.tv/helix/users?id={Uri.EscapeDataString(providerAccountId)}",
                 token
             );
+            string description = string.Empty;
             try
             {
                 using HttpResponseMessage response = await _httpClient.SendAsync(request);
@@ -147,14 +160,52 @@ namespace LundBot.Infrastructure.Creators
 
                 using JsonDocument document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
                 JsonElement user = document.RootElement.GetProperty("data").EnumerateArray().FirstOrDefault();
-                return user.ValueKind == JsonValueKind.Object
+                description = user.ValueKind == JsonValueKind.Object
                     ? user.GetProperty("description").GetString() ?? string.Empty
-                    : null;
+                    : string.Empty;
             }
             catch (Exception ex)
             {
                 _logger.Warning(ex, "Could not read Twitch description for account {ProviderAccountId}.", providerAccountId);
                 return null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(login))
+            {
+                description = string.Join(
+                    Environment.NewLine,
+                    description,
+                    await GetTwitchPublicPageTextAsync(login)
+                );
+            }
+            return description;
+        }
+
+        private async Task<string> GetTwitchPublicPageTextAsync(string login)
+        {
+            try
+            {
+                string html = await _httpClient.GetStringAsync($"https://www.twitch.tv/{Uri.EscapeDataString(login)}");
+                return HttpUtility.HtmlDecode(html);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Could not read the public Twitch page for account {Login}.", login);
+                return string.Empty;
+            }
+        }
+
+        private async Task<string> GetKickPublicPageTextAsync(string slug)
+        {
+            try
+            {
+                string html = await _httpClient.GetStringAsync($"https://kick.com/{Uri.EscapeDataString(slug)}");
+                return HttpUtility.HtmlDecode(html);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Could not read the public Kick page for account {Slug}.", slug);
+                return string.Empty;
             }
         }
 
