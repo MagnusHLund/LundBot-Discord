@@ -202,7 +202,7 @@ Parameters:
 
 1. **creator-role** — Role assigned when a member registers. Lundbot needs `Manage Roles`, and the role must be below Lundbot's highest role.
 
-Configure the advertising channel with the authenticated `POST /api/creators/advertising-channel` endpoint. Its JSON body contains `guildId` and `channelId`. Lundbot must have `Send Messages`, `Create Invite`, and `Manage Messages` in that channel. It creates creator invites there.
+Configure the advertising channel with the authenticated `POST /api/creators/advertising-channel` endpoint. Its JSON body contains `guildId` and `channelId`. Lundbot must have `Send Messages`, `Create Invite`, `Manage Messages`, and `Read Message History` in that channel. It creates creator invites there.
 
 `/creator-register` is an Administrator command that registers a selected member and privately returns their unique, non-expiring invite for the administrator to send to them. Register one account per platform for each Discord member.
 

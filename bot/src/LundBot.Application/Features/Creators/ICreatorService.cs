@@ -24,13 +24,15 @@ namespace LundBot.Application.Features.Creators
             ulong guildId,
             ulong channelId,
             ulong discordUserId,
-            string messageContent
+            string messageContent,
+            ulong? messageId = null
         );
         Task<CreatorAdvertisementValidationDto> ValidateAdvertisementEditAsync(
             ulong guildId,
             ulong channelId,
             ulong discordUserId,
-            string messageContent
+            string messageContent,
+            ulong? messageId = null
         );
     }
 }

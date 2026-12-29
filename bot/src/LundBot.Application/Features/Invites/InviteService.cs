@@ -5,6 +5,7 @@ using LundBot.Application.Discord.Invites;
 using LundBot.Application.Discord.Users;
 using LundBot.Application.Features.Creators;
 using LundBot.Application.Features.Leaderboards.Contracts;
+using LundBot.Application.Common.Exceptions;
 using Microsoft.Extensions.DependencyInjection;
 using LundBot.Domain.Creators;
 
@@ -18,6 +19,10 @@ namespace LundBot.Application.Features.Invites
         private readonly ICreatorRepository _creatorRepository;
 
         private static readonly ConcurrentDictionary<ulong, SemaphoreSlim> _guildInviteLocks = new();
+        private static readonly ConcurrentDictionary<
+            (ulong GuildId, ulong UserId),
+            PendingInviteJoin
+        > _pendingInviteJoins = new();
 
         private readonly ILogger _logger = Log.ForContext<InviteService>();
 
@@ -41,6 +46,7 @@ namespace LundBot.Application.Features.Invites
             await guildLock.WaitAsync();
             try
             {
+                await RetryPendingInviteJoinsAsync(guild);
                 // Discord does not provide a direct way to know who invited a user, so we have to compare the invite uses before and after the user joined.
                 var newInvites = await _discordGuildService.GetGuildInvitesAsync(guild.GuildId);
 
@@ -50,6 +56,7 @@ namespace LundBot.Application.Features.Invites
 
                 if (oldInvites is null)
                 {
+                    _cacheService.Set(CacheKeys.GuildInvites(guild.GuildId), newInvites.ToList());
                     _logger.Information(
                         "Could not determine which invite was used for user {UserName} ({UserId}) joining guild {GuildName} ({GuildId}) because no previous invite snapshot exists.",
                         userJoined.Username,
@@ -73,6 +80,7 @@ namespace LundBot.Application.Features.Invites
 
                 if (usedInvite is null)
                 {
+                    _cacheService.Set(CacheKeys.GuildInvites(guild.GuildId), newInvites.ToList());
                     int newlyObservedInviteCount = newInvites.Count(newInvite =>
                         !oldInviteUses.ContainsKey(newInvite.InviteCode)
                     );
@@ -92,10 +100,30 @@ namespace LundBot.Application.Features.Invites
 
                     return false;
                 }
-                CreatorProfile? creatorProfile = await _creatorRepository.GetProfileByInviteCodeAsync(
-                    guild.GuildId,
-                    usedInvite.InviteCode
-                );
+                CreatorProfile? creatorProfile;
+                try
+                {
+                    creatorProfile = await _creatorRepository.GetProfileByInviteCodeAsync(
+                        guild.GuildId,
+                        usedInvite.InviteCode
+                    );
+                }
+                catch (RepositoryException ex)
+                {
+                    _logger.Warning(
+                        ex,
+                        "Could not resolve creator attribution for invite {InviteCode} used by Discord user {UserId}; retaining the join for retry.",
+                        usedInvite.InviteCode,
+                        userJoined.UserId
+                    );
+                    _pendingInviteJoins[(guild.GuildId, userJoined.UserId)] = new PendingInviteJoin(
+                        guild,
+                        userJoined,
+                        usedInvite,
+                        newInvites.ToList()
+                    );
+                    return false;
+                }
 
                 DiscordUserDto? inviter;
                 if (creatorProfile is not null)
@@ -138,5 +166,61 @@ namespace LundBot.Application.Features.Invites
                 guildLock.Release();
             }
         }
+
+        private async Task RetryPendingInviteJoinsAsync(DiscordGuildDto guild)
+        {
+            foreach ((ulong GuildId, ulong UserId) key in _pendingInviteJoins.Keys)
+            {
+                if (key.GuildId != guild.GuildId
+                    || !_pendingInviteJoins.TryGetValue(key, out PendingInviteJoin? pending))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    CreatorProfile? creatorProfile =
+                        await _creatorRepository.GetProfileByInviteCodeAsync(
+                            guild.GuildId,
+                            pending.UsedInvite.InviteCode
+                        );
+                    DiscordUserDto? inviter = creatorProfile is not null
+                        ? new DiscordUserDto(creatorProfile.DiscordUserId, "Creator", null)
+                        : pending.UsedInvite.Inviter;
+                    if (inviter is null)
+                    {
+                        continue;
+                    }
+
+                    using var scope = _serviceProvider.CreateScope();
+                    IInviteLeaderboardService leaderboardService =
+                        scope.ServiceProvider.GetRequiredService<IInviteLeaderboardService>();
+                    bool registered = await leaderboardService.RegisterSuccessfullyInvitedUserAsync(
+                        guild,
+                        pending.UserJoined,
+                        inviter
+                    );
+                    if (registered)
+                    {
+                        _pendingInviteJoins.TryRemove(key, out _);
+                        _cacheService.Set(
+                            CacheKeys.GuildInvites(guild.GuildId),
+                            pending.NewInviteSnapshot
+                        );
+                    }
+                }
+                catch (RepositoryException)
+                {
+                    // Retain the pending join until creator attribution succeeds.
+                }
+            }
+        }
+
+        private sealed record PendingInviteJoin(
+            DiscordGuildDto Guild,
+            DiscordUserDto UserJoined,
+            DiscordInviteDto UsedInvite,
+            List<DiscordInviteDto> NewInviteSnapshot
+        );
     }
 }

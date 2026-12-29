@@ -15,7 +15,7 @@ namespace LundBot.Application.Discord.Channels
             bool canSendMessages = true,
             bool canCreateInvites = false,
             bool canManageMessages = false,
-            bool canReadMessageHistory = false
+            bool canReadMessageHistory = true
         )
         {
             ChannelId = channelId;

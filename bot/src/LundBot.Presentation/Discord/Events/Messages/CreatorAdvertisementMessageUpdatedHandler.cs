@@ -32,7 +32,8 @@ namespace LundBot.Presentation.Discord.Events.Messages
                 eventArgs.Guild.Id,
                 eventArgs.Channel.Id,
                 eventArgs.Author.Id,
-                eventArgs.Message.Content ?? string.Empty
+                eventArgs.Message.Content ?? string.Empty,
+                eventArgs.Message.Id
             );
 
             if (validation.ShouldRetry)

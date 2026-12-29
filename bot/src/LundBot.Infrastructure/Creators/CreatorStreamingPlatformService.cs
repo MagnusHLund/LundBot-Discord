@@ -94,10 +94,7 @@ namespace LundBot.Infrastructure.Creators
                 {
                     return CreatorPublishedContentResolutionDto.Invalid();
                 }
-                CreatorPublishedContentDto? content = await GetYouTubeVideoAsync(videoId);
-                return content is null
-                    ? CreatorPublishedContentResolutionDto.Unavailable()
-                    : CreatorPublishedContentResolutionDto.Resolved(content);
+                return await GetYouTubeVideoAsync(videoId);
             }
 
             if (host is "kick.com" or "www.kick.com")
@@ -319,11 +316,11 @@ namespace LundBot.Infrastructure.Creators
             }
         }
 
-        private async Task<CreatorPublishedContentDto?> GetYouTubeVideoAsync(string videoId)
+        private async Task<CreatorPublishedContentResolutionDto> GetYouTubeVideoAsync(string videoId)
         {
             if (string.IsNullOrWhiteSpace(_config.YouTube.ApiKey))
             {
-                return null;
+                return CreatorPublishedContentResolutionDto.Unavailable();
             }
 
             string url =
@@ -333,12 +330,17 @@ namespace LundBot.Infrastructure.Creators
                 + Uri.EscapeDataString(_config.YouTube.ApiKey);
             try
             {
-                using JsonDocument document = await JsonDocument.ParseAsync(await _httpClient.GetStreamAsync(url));
+                using HttpResponseMessage response = await _httpClient.GetAsync(url);
+                if (!response.IsSuccessStatusCode)
+                {
+                    return CreatorPublishedContentResolutionDto.Unavailable();
+                }
+                using JsonDocument document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
                 JsonElement videos = document.RootElement.GetProperty("items");
                 JsonElement video = videos.EnumerateArray().FirstOrDefault();
                 if (video.ValueKind != JsonValueKind.Object)
                 {
-                    return null;
+                    return CreatorPublishedContentResolutionDto.Invalid();
                 }
 
                 JsonElement snippet = video.GetProperty("snippet");
@@ -346,12 +348,14 @@ namespace LundBot.Infrastructure.Creators
                 string description = snippet.TryGetProperty("description", out JsonElement descriptionElement)
                     ? descriptionElement.GetString() ?? string.Empty
                     : string.Empty;
-                return new CreatorPublishedContentDto(CreatorPlatformEnum.YouTube, channelId, description);
+                return CreatorPublishedContentResolutionDto.Resolved(
+                    new CreatorPublishedContentDto(CreatorPlatformEnum.YouTube, channelId, description)
+                );
             }
             catch (Exception ex)
             {
                 _logger.Warning(ex, "Could not read YouTube video {VideoId}.", videoId);
-                return null;
+                return CreatorPublishedContentResolutionDto.Unavailable();
             }
         }
 
