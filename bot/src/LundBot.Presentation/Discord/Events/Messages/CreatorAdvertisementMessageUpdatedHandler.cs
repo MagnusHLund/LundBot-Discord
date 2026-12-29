@@ -50,14 +50,45 @@ namespace LundBot.Presentation.Discord.Events.Messages
                 return;
             }
 
+            DiscordMessageDto? currentMessage = await messageService.GetMessageAsync(
+                eventArgs.Message.Id,
+                eventArgs.Message.ChannelId
+            );
+            if (currentMessage is not null)
+            {
+                CreatorAdvertisementValidationDto currentValidation =
+                    await creatorService.ValidateAdvertisementEditAsync(
+                        eventArgs.Guild.Id,
+                        eventArgs.Channel.Id,
+                        eventArgs.Author.Id,
+                        currentMessage.Content,
+                        eventArgs.Message.Id
+                    );
+                if (!currentValidation.ShouldDelete)
+                {
+                    return;
+                }
+            }
+
             bool deleted = await messageService.DeleteMessageAsync(eventArgs.Message.Id, eventArgs.Message.ChannelId);
             if (deleted)
             {
-                await creatorService.ClearAcceptedAdvertisementAsync(
-                    eventArgs.Guild.Id,
-                    eventArgs.Author.Id,
-                    eventArgs.Message.Id
-                );
+                try
+                {
+                    await creatorService.ClearAcceptedAdvertisementAsync(
+                        eventArgs.Guild.Id,
+                        eventArgs.Author.Id,
+                        eventArgs.Message.Id
+                    );
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warning(
+                        ex,
+                        "Could not clear accepted advertisement state for message {MessageId} after deletion.",
+                        eventArgs.Message.Id
+                    );
+                }
             }
             if (!deleted)
             {

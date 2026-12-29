@@ -8,8 +8,9 @@ namespace LundBot.Domain.Creators
         public ulong DiscordUserId { get; set; }
         public string InviteCode { get; set; } = string.Empty;
         public DateTime? LastAdvertisedAtUtc { get; set; }
-        public ulong? AcceptedAdvertisementMessageId { get; set; }
         public ICollection<CreatorAccount> Accounts { get; set; } = new List<CreatorAccount>();
+        public ICollection<CreatorAcceptedAdvertisement> AcceptedAdvertisements { get; set; } =
+            new List<CreatorAcceptedAdvertisement>();
 
         public CreatorProfile(ulong guildId, ulong discordUserId, string inviteCode)
         {

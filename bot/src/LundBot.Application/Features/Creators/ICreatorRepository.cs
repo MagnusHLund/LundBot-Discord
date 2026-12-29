@@ -17,6 +17,7 @@ namespace LundBot.Application.Features.Creators
             ulong? messageId
         );
         Task<bool> ClearAcceptedAdvertisementMessageAsync(int creatorProfileId, ulong messageId);
+        Task<bool> IsAcceptedAdvertisementAsync(int creatorProfileId, ulong messageId);
         Task<CreatorProfile?> GetProfileAsync(ulong guildId, ulong discordUserId);
         Task<IReadOnlyList<CreatorProfile>> GetProfilesForGuildAsync(ulong guildId);
         Task<bool> UpdateInviteCodeAsync(int creatorProfileId, string inviteCode);

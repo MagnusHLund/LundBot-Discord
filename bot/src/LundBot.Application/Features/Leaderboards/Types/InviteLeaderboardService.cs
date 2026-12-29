@@ -49,11 +49,23 @@ namespace LundBot.Application.Features.Leaderboards.Types
             DiscordUserDto userInvitedBy
         )
         {
-            if (
-                _hostEnvironment.IsProduction()
-                    && await _discordRoleService.IsMemberOwnerAsync(userInvitedBy.UserId, guild.GuildId)
-                || await _discordRoleService.IsMemberABotAsync(userInvitedBy.UserId, guild.GuildId)
-            )
+            bool isOwner = _hostEnvironment.IsProduction()
+                && await _discordRoleService.IsMemberOwnerAsync(userInvitedBy.UserId, guild.GuildId);
+            DiscordMemberLookupDto memberLookup =
+                await _discordRoleService.IsMemberABotAsync(userInvitedBy.UserId, guild.GuildId);
+            if (memberLookup is null)
+            {
+                throw new InvalidOperationException(
+                    $"Could not determine whether Discord inviter {userInvitedBy.UserId} in guild {guild.GuildId} is a bot."
+                );
+            }
+            if (memberLookup.Status == DiscordMemberLookupStatusEnum.Unavailable)
+            {
+                throw new InvalidOperationException(
+                    $"Could not determine whether Discord inviter {userInvitedBy.UserId} in guild {guild.GuildId} is a bot."
+                );
+            }
+            if (isOwner || memberLookup.IsBot)
             {
                 _logger.Debug(
                     "User {UserInvitedById} is either the owner or a bot in guild {GuildId}, skipping registration of user {UserJoinedId}",

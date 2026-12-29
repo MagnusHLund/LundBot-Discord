@@ -122,6 +122,15 @@ internal sealed class DiscordEventTestHost : IDisposable
         services.AddSingleton(Bot);
         services.AddSingleton(Interactions);
         services.AddSingleton(Substitute.For<IDiscordUserService>());
+        Roles.IsMemberABotAsync(
+            Arg.Any<ulong>(),
+            Arg.Any<ulong>()
+        ).Returns(
+            new DiscordMemberLookupDto(
+                DiscordMemberLookupStatusEnum.Found,
+                false
+            )
+        );
         var stickers = Substitute.For<IDiscordStickerService>();
         services.AddSingleton(stickers);
         services.AddScoped<GuildMemberAddedHandler>();

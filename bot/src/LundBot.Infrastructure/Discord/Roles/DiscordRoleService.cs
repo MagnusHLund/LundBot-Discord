@@ -134,7 +134,7 @@ namespace LundBot.Infrastructure.Discord.Roles
             }
         }
 
-        public async Task<bool> IsMemberABotAsync(ulong memberId, ulong guildId)
+        public async Task<DiscordMemberLookupDto> IsMemberABotAsync(ulong memberId, ulong guildId)
         {
             _logger.Debug(
                 "Checking if member with ID {MemberId} is a bot in guild {GuildId}...",
@@ -147,7 +147,10 @@ namespace LundBot.Infrastructure.Discord.Roles
                 DiscordGuild guild = await _discordClient.GetGuildAsync(guildId);
                 DiscordMember member = await guild.GetMemberAsync(memberId);
 
-                return member.IsBot;
+                return new DiscordMemberLookupDto(
+                    DiscordMemberLookupStatusEnum.Found,
+                    member.IsBot
+                );
             }
             catch (Exception ex)
             {
@@ -157,7 +160,10 @@ namespace LundBot.Infrastructure.Discord.Roles
                     memberId,
                     guildId
                 );
-                return false;
+                return new DiscordMemberLookupDto(
+                    DiscordMemberLookupStatusEnum.Unavailable,
+                    false
+                );
             }
         }
 

@@ -25,6 +25,7 @@ namespace LundBot.Infrastructure.Persistence
         public DbSet<AutoKickRole> AutoKickRoles { get; set; } = null!;
         public DbSet<CreatorProfile> CreatorProfiles { get; set; } = null!;
         public DbSet<CreatorAccount> CreatorAccounts { get; set; } = null!;
+        public DbSet<CreatorAcceptedAdvertisement> CreatorAcceptedAdvertisements { get; set; } = null!;
         public DbSet<CreatorGuildSettings> CreatorGuildSettings { get; set; } = null!;
 
         public LundBotDbContext() { }
@@ -49,6 +50,7 @@ namespace LundBot.Infrastructure.Persistence
             ConfigureAutoKickRoles(modelBuilder.Entity<AutoKickRole>(), isMySql);
             ConfigureCreatorProfiles(modelBuilder.Entity<CreatorProfile>(), isMySql);
             ConfigureCreatorAccounts(modelBuilder.Entity<CreatorAccount>(), isMySql);
+            ConfigureCreatorAcceptedAdvertisements(modelBuilder.Entity<CreatorAcceptedAdvertisement>(), isMySql);
             ConfigureCreatorGuildSettings(modelBuilder.Entity<CreatorGuildSettings>(), isMySql);
 
             if (isSqlite)
@@ -433,7 +435,6 @@ namespace LundBot.Infrastructure.Persistence
             ConfigureMySqlColumnType(entity.Property(e => e.GuildId).IsRequired(), isMySql, "bigint unsigned");
             ConfigureMySqlColumnType(entity.Property(e => e.DiscordUserId).IsRequired(), isMySql, "bigint unsigned");
             ConfigureMySqlColumnType(entity.Property(e => e.LastAdvertisedAtUtc), isMySql, "datetime(3)");
-            ConfigureMySqlColumnType(entity.Property(e => e.AcceptedAdvertisementMessageId), isMySql, "bigint unsigned");
             PropertyBuilder<string> inviteCode = ConfigureMySqlColumnType(
                 entity.Property(e => e.InviteCode).IsRequired(),
                 isMySql,
@@ -454,6 +455,36 @@ namespace LundBot.Infrastructure.Persistence
                 .IsUnique()
                 .HasDatabaseName("CreatorProfiles_index_1");
             entity.HasIndex(e => e.InviteCode).IsUnique().HasDatabaseName("CreatorProfiles_index_2");
+        }
+
+        private static void ConfigureCreatorAcceptedAdvertisements(
+            EntityTypeBuilder<CreatorAcceptedAdvertisement> entity,
+            bool isMySql
+        )
+        {
+            entity.ToTable("CreatorAcceptedAdvertisements");
+            entity.HasKey(e => e.Id);
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.Id).HasColumnName("CreatorAcceptedAdvertisementId").ValueGeneratedOnAdd(),
+                isMySql,
+                "int unsigned"
+            );
+            ConfigureMySqlColumnType(entity.Property(e => e.CreatorProfileId).IsRequired(), isMySql, "int unsigned");
+            ConfigureMySqlColumnType(entity.Property(e => e.DiscordMessageId).IsRequired(), isMySql, "bigint unsigned");
+            ConfigureMySqlColumnType(
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql(GetCreatedAtDefaultSql(isMySql)),
+                isMySql,
+                "datetime(3)"
+            );
+            entity
+                .HasIndex(e => new { e.CreatorProfileId, e.DiscordMessageId })
+                .IsUnique()
+                .HasDatabaseName("CreatorAcceptedAdvertisements_index_1");
+            entity
+                .HasOne(e => e.CreatorProfile)
+                .WithMany(profile => profile.AcceptedAdvertisements)
+                .HasForeignKey(e => e.CreatorProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
 
         private static void ConfigureCreatorAccounts(EntityTypeBuilder<CreatorAccount> entity, bool isMySql)

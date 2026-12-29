@@ -186,6 +186,21 @@ namespace LundBot.Application.Features.Invites
                     );
                     return false;
                 }
+                catch (InvalidOperationException ex)
+                {
+                    _logger.Warning(
+                        ex,
+                        "Could not verify invite attribution for Discord user {UserId}; retaining the join for retry.",
+                        userJoined.UserId
+                    );
+                    _pendingInviteJoins[(guild.GuildId, userJoined.UserId)] = new PendingInviteJoin(
+                        guild,
+                        userJoined,
+                        usedInvite,
+                        newInvites.ToList()
+                    );
+                    return false;
+                }
             }
             finally
             {
@@ -239,6 +254,14 @@ namespace LundBot.Application.Features.Invites
                 catch (RepositoryException)
                 {
                     // Retain the pending join until creator attribution succeeds.
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warning(
+                        ex,
+                        "Could not complete pending invite attribution for Discord user {UserId}; retaining it for retry.",
+                        pending.UserJoined.UserId
+                    );
                 }
             }
         }

@@ -16,7 +16,7 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229184611_AddAcceptedAdvertisementMessageId";
+    public override string LastMigrationId => "20261229205501_AddCreatorAcceptedAdvertisements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,35 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
         MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+
+        modelBuilder.Entity("LundBot.Domain.Creators.CreatorAcceptedAdvertisement", b =>
+            {
+                var id = b.Property<uint>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int unsigned")
+                    .HasColumnName("CreatorAcceptedAdvertisementId");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime(3)")
+                    .HasDefaultValueSql("UTC_TIMESTAMP(3)");
+
+                b.Property<uint>("CreatorProfileId")
+                    .HasColumnType("int unsigned");
+
+                b.Property<ulong>("DiscordMessageId")
+                    .HasColumnType("bigint unsigned");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatorProfileId", "DiscordMessageId")
+                    .IsUnique()
+                    .HasDatabaseName("CreatorAcceptedAdvertisements_index_1");
+
+                b.ToTable("CreatorAcceptedAdvertisements");
+            });
 
         modelBuilder.Entity("LundBot.Domain.Creators.CreatorAccount", b =>
             {
@@ -122,9 +151,6 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("CreatorProfileId");
 
                 MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
-
-                b.Property<ulong?>("AcceptedAdvertisementMessageId")
-                    .HasColumnType("bigint unsigned");
 
                 b.Property<DateTime>("CreatedAt")
                     .ValueGeneratedOnAdd()
@@ -515,6 +541,17 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("WebsiteTrafficMessages");
             });
 
+        modelBuilder.Entity("LundBot.Domain.Creators.CreatorAcceptedAdvertisement", b =>
+            {
+                b.HasOne("LundBot.Domain.Creators.CreatorProfile", "CreatorProfile")
+                    .WithMany("AcceptedAdvertisements")
+                    .HasForeignKey("CreatorProfileId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("CreatorProfile");
+            });
+
         modelBuilder.Entity("LundBot.Domain.Creators.CreatorAccount", b =>
             {
                 b.HasOne("LundBot.Domain.Creators.CreatorProfile", "CreatorProfile")
@@ -589,6 +626,8 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("LundBot.Domain.Creators.CreatorProfile", b =>
             {
+                b.Navigation("AcceptedAdvertisements");
+
                 b.Navigation("Accounts");
             });
 

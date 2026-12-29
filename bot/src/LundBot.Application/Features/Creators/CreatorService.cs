@@ -49,10 +49,10 @@ namespace LundBot.Application.Features.Creators
 
         public async Task<bool> ConfigureCreatorRoleAsync(ulong guildId, ulong creatorRoleId)
         {
-            InvalidateCreatorSettings(guildId);
             bool saved = await _creatorRepository.SaveCreatorRoleIdAsync(guildId, creatorRoleId);
             if (saved)
             {
+                InvalidateCreatorSettings(guildId);
                 _cacheService?.Clear(CacheKeys.CreatorSettings(guildId));
             }
             return saved;
@@ -64,10 +64,10 @@ namespace LundBot.Application.Features.Creators
             {
                 return false;
             }
-            InvalidateCreatorSettings(guildId);
             bool saved = await _creatorRepository.UpdateCooldownMinutesAsync(guildId, cooldownMinutes);
             if (saved)
             {
+                InvalidateCreatorSettings(guildId);
                 _cacheService?.Clear(CacheKeys.CreatorSettings(guildId));
             }
             return saved;
@@ -78,7 +78,6 @@ namespace LundBot.Application.Features.Creators
             ulong channelId
         )
         {
-            InvalidateCreatorSettings(guildId);
             DiscordChannelDto? channel = await _discordChannelService.GetChannelAsync(channelId);
             if (
                 channel is null
@@ -95,6 +94,7 @@ namespace LundBot.Application.Features.Creators
             bool saved = await _creatorRepository.SaveAdvertisingChannelIdAsync(guildId, channelId);
             if (saved)
             {
+                InvalidateCreatorSettings(guildId);
                 _cacheService?.Clear(CacheKeys.CreatorSettings(guildId));
                 return CreatorAdvertisingChannelConfigurationResultEnum.Configured;
             }
@@ -395,7 +395,7 @@ namespace LundBot.Application.Features.Creators
 
             if (
                 messageId is ulong acceptedMessageId
-                && profile.AcceptedAdvertisementMessageId == acceptedMessageId
+                && await _creatorRepository.IsAcceptedAdvertisementAsync(profile.Id, acceptedMessageId)
             )
             {
                 recordCooldown = false;

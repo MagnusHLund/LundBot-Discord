@@ -130,10 +130,29 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
                             || profile.LastAdvertisedAtUtc <= advertisedAtUtc.AddMinutes(-cooldownMinutes)
                         )
                     )
-                    .ExecuteUpdateAsync(setters => setters
-                        .SetProperty(profile => profile.LastAdvertisedAtUtc, advertisedAtUtc)
-                        .SetProperty(profile => profile.AcceptedAdvertisementMessageId, messageId));
-                return updated == 1;
+                    .ExecuteUpdateAsync(setters =>
+                        setters.SetProperty(profile => profile.LastAdvertisedAtUtc, advertisedAtUtc)
+                    );
+                if (updated != 1)
+                {
+                    return false;
+                }
+                if (messageId is ulong discordMessageId)
+                {
+                    bool alreadyAccepted = await _context.CreatorAcceptedAdvertisements.AnyAsync(
+                        accepted =>
+                            accepted.CreatorProfileId == creatorProfileId
+                            && accepted.DiscordMessageId == discordMessageId
+                    );
+                    if (!alreadyAccepted)
+                    {
+                        _context.CreatorAcceptedAdvertisements.Add(
+                            new CreatorAcceptedAdvertisement(creatorProfileId, discordMessageId)
+                        );
+                        await _context.SaveChangesAsync();
+                    }
+                }
+                return true;
             }
             catch (Exception ex)
             {
@@ -146,15 +165,19 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
         {
             try
             {
-                int updated = await _context.CreatorProfiles
-                    .Where(profile =>
-                        profile.Id == creatorProfileId
-                        && profile.AcceptedAdvertisementMessageId == messageId
-                    )
-                    .ExecuteUpdateAsync(setters =>
-                        setters.SetProperty(profile => profile.AcceptedAdvertisementMessageId, (ulong?)null)
+                CreatorAcceptedAdvertisement? accepted =
+                    await _context.CreatorAcceptedAdvertisements.FirstOrDefaultAsync(
+                        accepted =>
+                            accepted.CreatorProfileId == creatorProfileId
+                            && accepted.DiscordMessageId == messageId
                     );
-                return updated == 1;
+                if (accepted is null)
+                {
+                    return true;
+                }
+                _context.CreatorAcceptedAdvertisements.Remove(accepted);
+                await _context.SaveChangesAsync();
+                return true;
             }
             catch (Exception ex)
             {
@@ -165,6 +188,28 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
                     creatorProfileId
                 );
                 return false;
+            }
+        }
+
+        public async Task<bool> IsAcceptedAdvertisementAsync(int creatorProfileId, ulong messageId)
+        {
+            try
+            {
+                return await _context.CreatorAcceptedAdvertisements.AnyAsync(
+                    accepted =>
+                        accepted.CreatorProfileId == creatorProfileId
+                        && accepted.DiscordMessageId == messageId
+                );
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(
+                    ex,
+                    "Failed to check accepted advertisement message {MessageId} for creator profile {CreatorProfileId}.",
+                    messageId,
+                    creatorProfileId
+                );
+                throw new RepositoryException("Failed to check accepted advertisement.", ex);
             }
         }
 
