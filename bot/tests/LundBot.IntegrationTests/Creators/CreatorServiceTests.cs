@@ -82,11 +82,31 @@ public sealed class CreatorServiceTests
     }
 
     [Fact]
+    public async Task ValidateAdvertisementAsync_RejectsInviteCodeWithWrongCase()
+    {
+        CreatorProfile profile = SetUpRegisteredCreator("Description with https://discord.gg/creatorinvite");
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            VideoUrl
+        );
+
+        Assert.True(result.ShouldDelete);
+        await _repository.DidNotReceive().TryRecordAdvertisementAsync(
+            profile.Id,
+            Arg.Any<int>(),
+            Arg.Any<DateTime>()
+        );
+    }
+
+    [Fact]
     public async Task ValidateAdvertisementAsync_RejectsContentFromAnUnregisteredProviderAccount()
     {
-        CreatorProfile profile = SetUpRegisteredCreator($"Description with {InviteCode}");
+        CreatorProfile profile = SetUpRegisteredCreator($"Description with https://discord.gg/{InviteCode}");
         _platformService.ResolvePublishedContentAsync(VideoUrl).Returns(
-            new CreatorPublishedContentDto(CreatorPlatformEnum.YouTube, "someOtherChannel", InviteCode)
+            new CreatorPublishedContentDto(CreatorPlatformEnum.YouTube, "someOtherChannel", $"https://discord.gg/{InviteCode}")
         );
 
         CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(

@@ -22,7 +22,7 @@ namespace LundBot.Presentation.Discord.Creators
         }
 
         [Command("creator-unregister")]
-        [Description("Removes your Twitch or YouTube creator registration.")]
+        [Description("Removes your Twitch, YouTube, or Kick creator registration.")]
         public async Task UnregisterAsync(
             CommandContext context,
             [Parameter("platform")]
@@ -37,7 +37,7 @@ namespace LundBot.Presentation.Discord.Creators
 
             if (!Enum.IsDefined(platform))
             {
-                await SendResponseAsync(context, "Choose Twitch or YouTube as the platform.");
+                await SendResponseAsync(context, "Choose Twitch, YouTube, or Kick as the platform.");
                 return;
             }
 

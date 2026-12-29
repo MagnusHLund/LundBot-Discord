@@ -351,19 +351,33 @@ namespace LundBot.Application.Features.Creators
                 return false;
             }
 
-            string escapedInviteCode = Regex.Escape(inviteCode);
-            string pattern =
-                @"https?://(?:www\.)?(?:discord\.gg/"
-                + escapedInviteCode
-                + @"|(?:discord\.com|discordapp\.com)/invite/"
-                + escapedInviteCode
-                + @")/?(?=$|[^A-Za-z0-9_-])";
+            MatchCollection matches = _linkRegex.Matches(description);
+            foreach (Match match in matches)
+            {
+                string url = match.Value.TrimEnd('.', ',', '!', '?', ';', ':', ')', ']', '}');
+                if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
+                {
+                    continue;
+                }
 
-            return Regex.IsMatch(
-                description,
-                pattern,
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
-            );
+                string host = uri.Host.ToLowerInvariant();
+                string path = uri.AbsolutePath.Trim('/');
+                string foundInviteCode = host switch
+                {
+                    "discord.gg" or "www.discord.gg" => path,
+                    "discord.com" or "www.discord.com" or "discordapp.com" or "www.discordapp.com"
+                        when path.StartsWith("invite/", StringComparison.OrdinalIgnoreCase)
+                        => path["invite/".Length..],
+                    _ => string.Empty,
+                };
+
+                if (string.Equals(foundInviteCode, inviteCode, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static SemaphoreSlim GetCreatorLock(ulong guildId, ulong discordUserId) =>
