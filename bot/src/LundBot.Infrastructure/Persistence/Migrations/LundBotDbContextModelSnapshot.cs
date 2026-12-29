@@ -16,16 +16,147 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213120000_AddCreatorAdvertising";
+    public override string LastMigrationId => "20261229184611_AddAcceptedAdvertisementMessageId";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
         MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+
+        modelBuilder.Entity("LundBot.Domain.Creators.CreatorAccount", b =>
+            {
+                var id = b.Property<uint>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int unsigned")
+                    .HasColumnName("CreatorAccountId");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<string>("AccountUrl")
+                    .IsRequired()
+                    .HasColumnType("varchar(512)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime(3)")
+                    .HasDefaultValueSql("UTC_TIMESTAMP(3)");
+
+                b.Property<uint>("CreatorProfileId")
+                    .HasColumnType("int unsigned");
+
+                b.Property<string>("DisplayName")
+                    .IsRequired()
+                    .HasColumnType("varchar(128)");
+
+                b.Property<ulong>("GuildId")
+                    .HasColumnType("bigint unsigned");
+
+                b.Property<string>("Platform")
+                    .IsRequired()
+                    .HasColumnType("varchar(16)");
+
+                b.Property<string>("ProviderAccountId")
+                    .IsRequired()
+                    .HasColumnType("varchar(128)")
+                    .UseCollation("utf8mb4_bin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatorProfileId", "Platform")
+                    .IsUnique()
+                    .HasDatabaseName("CreatorAccounts_index_1");
+
+                b.HasIndex("GuildId", "Platform", "ProviderAccountId")
+                    .IsUnique()
+                    .HasDatabaseName("CreatorAccounts_index_2");
+
+                b.ToTable("CreatorAccounts");
+            });
+
+        modelBuilder.Entity("LundBot.Domain.Creators.CreatorGuildSettings", b =>
+            {
+                var id = b.Property<uint>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int unsigned")
+                    .HasColumnName("CreatorGuildSettingsId");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<ulong?>("AdvertisingChannelId")
+                    .HasColumnType("bigint unsigned");
+
+                b.Property<int>("CooldownMinutes")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasDefaultValue(1200);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime(3)")
+                    .HasDefaultValueSql("UTC_TIMESTAMP(3)");
+
+                b.Property<ulong?>("CreatorRoleId")
+                    .HasColumnType("bigint unsigned");
+
+                b.Property<ulong>("GuildId")
+                    .HasColumnType("bigint unsigned");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GuildId")
+                    .IsUnique()
+                    .HasDatabaseName("CreatorGuildSettings_index_1");
+
+                b.ToTable("CreatorGuildSettings");
+            });
+
+        modelBuilder.Entity("LundBot.Domain.Creators.CreatorProfile", b =>
+            {
+                var id = b.Property<uint>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int unsigned")
+                    .HasColumnName("CreatorProfileId");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<ulong?>("AcceptedAdvertisementMessageId")
+                    .HasColumnType("bigint unsigned");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime(3)")
+                    .HasDefaultValueSql("UTC_TIMESTAMP(3)");
+
+                b.Property<ulong>("DiscordUserId")
+                    .HasColumnType("bigint unsigned");
+
+                b.Property<ulong>("GuildId")
+                    .HasColumnType("bigint unsigned");
+
+                b.Property<string>("InviteCode")
+                    .IsRequired()
+                    .HasColumnType("varchar(64)")
+                    .UseCollation("utf8mb4_bin");
+
+                b.Property<DateTime?>("LastAdvertisedAtUtc")
+                    .HasColumnType("datetime(3)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("InviteCode")
+                    .IsUnique()
+                    .HasDatabaseName("CreatorProfiles_index_2");
+
+                b.HasIndex("GuildId", "DiscordUserId")
+                    .IsUnique()
+                    .HasDatabaseName("CreatorProfiles_index_1");
+
+                b.ToTable("CreatorProfiles");
+            });
 
         modelBuilder.Entity("LundBot.Domain.Leaderboards.Leaderboard", b =>
             {
@@ -284,136 +415,6 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("RolesThatTriggerKicks");
             });
 
-        modelBuilder.Entity("LundBot.Domain.Creators.CreatorProfile", b =>
-            {
-                var id = b.Property<uint>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int unsigned")
-                    .HasColumnName("CreatorProfileId");
-
-                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
-
-                b.Property<DateTime>("CreatedAt")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("datetime(3)")
-                    .HasDefaultValueSql("UTC_TIMESTAMP(3)");
-
-                b.Property<ulong>("DiscordUserId")
-                    .HasColumnType("bigint unsigned");
-
-                b.Property<ulong>("GuildId")
-                    .HasColumnType("bigint unsigned");
-
-                b.Property<DateTime?>("LastAdvertisedAtUtc")
-                    .HasColumnType("datetime(3)");
-
-                b.Property<string>("InviteCode")
-                    .IsRequired()
-                    .HasColumnType("varchar(64)")
-                    .UseCollation("utf8mb4_bin");
-
-
-                b.HasKey("Id");
-
-                b.HasIndex("GuildId", "DiscordUserId")
-                    .IsUnique()
-                    .HasDatabaseName("CreatorProfiles_index_1");
-
-                b.HasIndex("InviteCode")
-                    .IsUnique()
-                    .HasDatabaseName("CreatorProfiles_index_2");
-
-                b.ToTable("CreatorProfiles");
-            });
-
-        modelBuilder.Entity("LundBot.Domain.Creators.CreatorAccount", b =>
-            {
-                var id = b.Property<uint>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int unsigned")
-                    .HasColumnName("CreatorAccountId");
-
-                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
-
-                b.Property<string>("AccountUrl")
-                    .IsRequired()
-                    .HasColumnType("varchar(512)");
-
-                b.Property<DateTime>("CreatedAt")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("datetime(3)")
-                    .HasDefaultValueSql("UTC_TIMESTAMP(3)");
-
-                b.Property<uint>("CreatorProfileId")
-                    .HasColumnType("int unsigned");
-
-                b.Property<string>("DisplayName")
-                    .IsRequired()
-                    .HasColumnType("varchar(128)");
-
-                b.Property<ulong>("GuildId")
-                    .HasColumnType("bigint unsigned");
-
-                b.Property<string>("Platform")
-                    .IsRequired()
-                    .HasColumnType("varchar(16)");
-
-                b.Property<string>("ProviderAccountId")
-                    .IsRequired()
-                    .HasColumnType("varchar(128)")
-                    .UseCollation("utf8mb4_bin");
-
-                b.HasKey("Id");
-
-                b.HasIndex("CreatorProfileId", "Platform")
-                    .IsUnique()
-                    .HasDatabaseName("CreatorAccounts_index_1");
-
-                b.HasIndex("GuildId", "Platform", "ProviderAccountId")
-                    .IsUnique()
-                    .HasDatabaseName("CreatorAccounts_index_2");
-
-                b.ToTable("CreatorAccounts");
-            });
-
-        modelBuilder.Entity("LundBot.Domain.Creators.CreatorGuildSettings", b =>
-            {
-                var id = b.Property<uint>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int unsigned")
-                    .HasColumnName("CreatorGuildSettingsId");
-
-                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
-
-                b.Property<ulong?>("AdvertisingChannelId")
-                    .HasColumnType("bigint unsigned");
-
-                b.Property<ulong?>("CreatorRoleId")
-                    .HasColumnType("bigint unsigned");
-
-                b.Property<int>("CooldownMinutes")
-                    .HasColumnType("int")
-                    .HasDefaultValue(1200);
-
-                b.Property<DateTime>("CreatedAt")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("datetime(3)")
-                    .HasDefaultValueSql("UTC_TIMESTAMP(3)");
-
-                b.Property<ulong>("GuildId")
-                    .HasColumnType("bigint unsigned");
-
-                b.HasKey("Id");
-
-                b.HasIndex("GuildId")
-                    .IsUnique()
-                    .HasDatabaseName("CreatorGuildSettings_index_1");
-
-                b.ToTable("CreatorGuildSettings");
-            });
-
-
-
         modelBuilder.Entity("LundBot.Domain.WebsiteTraffic.WebsiteTrafficAnalytics", b =>
             {
                 var id = b.Property<uint>("Id")
@@ -450,20 +451,6 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("WebsiteTraffic");
             });
-
-        modelBuilder.Entity("LundBot.Domain.Creators.CreatorAccount", b =>
-            {
-                b.HasOne("LundBot.Domain.Creators.CreatorProfile", "CreatorProfile")
-                    .WithMany("Accounts")
-                    .HasForeignKey("CreatorProfileId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_creator_accounts_profiles");
-
-                b.Navigation("CreatorProfile");
-            });
-
-
 
         modelBuilder.Entity("LundBot.Domain.WebsiteTraffic.WebsiteTrafficAnalyticsChannel", b =>
             {
@@ -528,6 +515,18 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("WebsiteTrafficMessages");
             });
 
+        modelBuilder.Entity("LundBot.Domain.Creators.CreatorAccount", b =>
+            {
+                b.HasOne("LundBot.Domain.Creators.CreatorProfile", "CreatorProfile")
+                    .WithMany("Accounts")
+                    .HasForeignKey("CreatorProfileId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_creator_accounts_profiles");
+
+                b.Navigation("CreatorProfile");
+            });
+
         modelBuilder.Entity("LundBot.Domain.Leaderboards.LeaderboardMessage", b =>
             {
                 b.HasOne("LundBot.Domain.Leaderboards.Leaderboard", "Leaderboard")
@@ -588,6 +587,11 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Channel");
             });
 
+        modelBuilder.Entity("LundBot.Domain.Creators.CreatorProfile", b =>
+            {
+                b.Navigation("Accounts");
+            });
+
         modelBuilder.Entity("LundBot.Domain.Leaderboards.Leaderboard", b =>
             {
                 b.Navigation("LeaderboardMessages");
@@ -595,11 +599,6 @@ partial class LundBotDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("LeaderboardScoreSources");
 
                 b.Navigation("LeaderboardScores");
-            });
-
-        modelBuilder.Entity("LundBot.Domain.Creators.CreatorProfile", b =>
-            {
-                b.Navigation("Accounts");
             });
 #pragma warning restore 612, 618
     }

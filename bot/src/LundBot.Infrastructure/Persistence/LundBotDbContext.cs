@@ -433,6 +433,7 @@ namespace LundBot.Infrastructure.Persistence
             ConfigureMySqlColumnType(entity.Property(e => e.GuildId).IsRequired(), isMySql, "bigint unsigned");
             ConfigureMySqlColumnType(entity.Property(e => e.DiscordUserId).IsRequired(), isMySql, "bigint unsigned");
             ConfigureMySqlColumnType(entity.Property(e => e.LastAdvertisedAtUtc), isMySql, "datetime(3)");
+            ConfigureMySqlColumnType(entity.Property(e => e.AcceptedAdvertisementMessageId), isMySql, "bigint unsigned");
             PropertyBuilder<string> inviteCode = ConfigureMySqlColumnType(
                 entity.Property(e => e.InviteCode).IsRequired(),
                 isMySql,

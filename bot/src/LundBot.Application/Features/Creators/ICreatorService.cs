@@ -34,5 +34,10 @@ namespace LundBot.Application.Features.Creators
             string messageContent,
             ulong? messageId = null
         );
+        Task<bool> ClearAcceptedAdvertisementAsync(
+            ulong guildId,
+            ulong discordUserId,
+            ulong messageId
+        );
     }
 }

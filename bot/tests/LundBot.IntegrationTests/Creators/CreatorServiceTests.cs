@@ -27,7 +27,7 @@ public sealed class CreatorServiceTests
     public async Task ValidateAdvertisementAsync_AcceptsRegisteredVideoWithCreatorInvite()
     {
         CreatorProfile profile = SetUpRegisteredCreator($"Description with https://discord.gg/{InviteCode}");
-        _repository.TryRecordAdvertisementAsync(profile.Id, 1200, Arg.Any<DateTime>()).Returns(true);
+        _repository.TryRecordAdvertisementAsync(profile.Id, 1200, Arg.Any<DateTime>(), Arg.Any<ulong?>()).Returns(true);
 
         CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
             GuildId,
@@ -37,7 +37,7 @@ public sealed class CreatorServiceTests
         );
 
         Assert.False(result.ShouldDelete);
-        await _repository.Received(1).TryRecordAdvertisementAsync(profile.Id, 1200, Arg.Any<DateTime>());
+        await _repository.Received(1).TryRecordAdvertisementAsync(profile.Id, 1200, Arg.Any<DateTime>(), Arg.Any<ulong?>());
     }
 
     [Fact]
@@ -57,7 +57,8 @@ public sealed class CreatorServiceTests
         await _repository.DidNotReceive().TryRecordAdvertisementAsync(
             profile.Id,
             Arg.Any<int>(),
-            Arg.Any<DateTime>()
+            Arg.Any<DateTime>(),
+            Arg.Any<ulong?>()
         );
     }
 
@@ -77,7 +78,8 @@ public sealed class CreatorServiceTests
         await _repository.DidNotReceive().TryRecordAdvertisementAsync(
             profile.Id,
             Arg.Any<int>(),
-            Arg.Any<DateTime>()
+            Arg.Any<DateTime>(),
+            Arg.Any<ulong?>()
         );
     }
 
@@ -97,7 +99,8 @@ public sealed class CreatorServiceTests
         await _repository.DidNotReceive().TryRecordAdvertisementAsync(
             profile.Id,
             Arg.Any<int>(),
-            Arg.Any<DateTime>()
+            Arg.Any<DateTime>(),
+            Arg.Any<ulong?>()
         );
     }
 
@@ -126,7 +129,8 @@ public sealed class CreatorServiceTests
         await _repository.DidNotReceive().TryRecordAdvertisementAsync(
             profile.Id,
             Arg.Any<int>(),
-            Arg.Any<DateTime>()
+            Arg.Any<DateTime>(),
+            Arg.Any<ulong?>()
         );
     }
 
@@ -149,7 +153,8 @@ public sealed class CreatorServiceTests
         await _repository.DidNotReceive().TryRecordAdvertisementAsync(
             profile.Id,
             Arg.Any<int>(),
-            Arg.Any<DateTime>()
+            Arg.Any<DateTime>(),
+            Arg.Any<ulong?>()
         );
     }
 

@@ -151,13 +151,13 @@ namespace LundBot.Infrastructure.Discord.Roles
             }
             catch (Exception ex)
             {
-                _logger.Error(
+                _logger.Warning(
                     ex,
-                    "Failed to check if member with ID {MemberId} is a bot in guild {GuildId}",
+                    "Failed to determine whether member {MemberId} is a bot in guild {GuildId}.",
                     memberId,
                     guildId
                 );
-                throw;
+                return false;
             }
         }
 

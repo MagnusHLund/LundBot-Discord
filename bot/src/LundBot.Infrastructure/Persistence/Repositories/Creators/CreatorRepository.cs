@@ -116,7 +116,8 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
         public async Task<bool> TryRecordAdvertisementAsync(
             int creatorProfileId,
             int cooldownMinutes,
-            DateTime advertisedAtUtc
+            DateTime advertisedAtUtc,
+            ulong? messageId
         )
         {
             try
@@ -129,12 +130,40 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
                             || profile.LastAdvertisedAtUtc <= advertisedAtUtc.AddMinutes(-cooldownMinutes)
                         )
                     )
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(profile => profile.LastAdvertisedAtUtc, advertisedAtUtc));
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(profile => profile.LastAdvertisedAtUtc, advertisedAtUtc)
+                        .SetProperty(profile => profile.AcceptedAdvertisementMessageId, messageId));
                 return updated == 1;
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Failed to record advertisement for creator profile {CreatorProfileId}.", creatorProfileId);
+                return false;
+            }
+        }
+
+        public async Task<bool> ClearAcceptedAdvertisementMessageAsync(int creatorProfileId, ulong messageId)
+        {
+            try
+            {
+                int updated = await _context.CreatorProfiles
+                    .Where(profile =>
+                        profile.Id == creatorProfileId
+                        && profile.AcceptedAdvertisementMessageId == messageId
+                    )
+                    .ExecuteUpdateAsync(setters =>
+                        setters.SetProperty(profile => profile.AcceptedAdvertisementMessageId, (ulong?)null)
+                    );
+                return updated == 1;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(
+                    ex,
+                    "Failed to clear accepted advertisement message {MessageId} for creator profile {CreatorProfileId}.",
+                    messageId,
+                    creatorProfileId
+                );
                 return false;
             }
         }

@@ -51,6 +51,14 @@ namespace LundBot.Presentation.Discord.Events.Messages
             }
 
             bool deleted = await messageService.DeleteMessageAsync(eventArgs.Message.Id, eventArgs.Message.ChannelId);
+            if (deleted)
+            {
+                await creatorService.ClearAcceptedAdvertisementAsync(
+                    eventArgs.Guild.Id,
+                    eventArgs.Author.Id,
+                    eventArgs.Message.Id
+                );
+            }
             if (!deleted)
             {
                 _logger.Warning(

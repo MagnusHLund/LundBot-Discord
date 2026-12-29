@@ -10,7 +10,13 @@ namespace LundBot.Application.Features.Creators
         Task<bool> SaveCreatorRoleIdAsync(ulong guildId, ulong creatorRoleId);
         Task<bool> SaveAdvertisingChannelIdAsync(ulong guildId, ulong channelId);
         Task<bool> UpdateCooldownMinutesAsync(ulong guildId, int cooldownMinutes);
-        Task<bool> TryRecordAdvertisementAsync(int creatorProfileId, int cooldownMinutes, DateTime advertisedAtUtc);
+        Task<bool> TryRecordAdvertisementAsync(
+            int creatorProfileId,
+            int cooldownMinutes,
+            DateTime advertisedAtUtc,
+            ulong? messageId
+        );
+        Task<bool> ClearAcceptedAdvertisementMessageAsync(int creatorProfileId, ulong messageId);
         Task<CreatorProfile?> GetProfileAsync(ulong guildId, ulong discordUserId);
         Task<IReadOnlyList<CreatorProfile>> GetProfilesForGuildAsync(ulong guildId);
         Task<bool> UpdateInviteCodeAsync(int creatorProfileId, string inviteCode);

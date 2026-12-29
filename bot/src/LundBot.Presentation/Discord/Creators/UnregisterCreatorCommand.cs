@@ -41,6 +41,11 @@ namespace LundBot.Presentation.Discord.Creators
                 return;
             }
 
+            if (!await DeferResponseAsync(context))
+            {
+                return;
+            }
+
             CreatorUnregistrationStatusEnum status = await _creatorService.UnregisterAsync(
                 context.Guild!.Id,
                 context.User.Id,

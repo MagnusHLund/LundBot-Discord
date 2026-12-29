@@ -59,22 +59,32 @@ namespace LundBot.Infrastructure.Creators
             {
                 string[] segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
                 string? broadcasterId = null;
+                bool hasParsableLocator = false;
                 if (host == "clips.twitch.tv" || (segments.Length > 0 && segments[0].Equals("clip", StringComparison.OrdinalIgnoreCase)))
                 {
                     string? clipId = segments.LastOrDefault();
+                    hasParsableLocator = !string.IsNullOrWhiteSpace(clipId);
                     broadcasterId = clipId is null ? null : await GetTwitchContentOwnerIdAsync("clips", clipId, "broadcaster_id");
                 }
                 else if (segments.Length > 1 && segments[0].Equals("videos", StringComparison.OrdinalIgnoreCase))
                 {
+                    hasParsableLocator = true;
                     broadcasterId = await GetTwitchContentOwnerIdAsync("videos", segments[1], "user_id");
                 }
                 else if (segments.Length > 2 && segments[1].Equals("clip", StringComparison.OrdinalIgnoreCase))
                 {
+                    hasParsableLocator = true;
                     broadcasterId = await GetTwitchContentOwnerIdAsync("clips", segments[2], "broadcaster_id");
                 }
                 else if (TryGetTwitchLogin(uri) is string resolvedLogin)
                 {
+                    hasParsableLocator = true;
                     broadcasterId = (await ResolveTwitchAccountAsync(resolvedLogin))?.ProviderAccountId;
+                }
+
+                if (!hasParsableLocator)
+                {
+                    return CreatorPublishedContentResolutionDto.Invalid();
                 }
 
                 string? description = broadcasterId is null
@@ -100,7 +110,11 @@ namespace LundBot.Infrastructure.Creators
             if (host is "kick.com" or "www.kick.com")
             {
                 string? slug = TryGetKickSlug(uri.AbsoluteUri);
-                JsonElement? channel = slug is null ? null : await GetKickChannelAsync(slug);
+                if (slug is null)
+                {
+                    return CreatorPublishedContentResolutionDto.Invalid();
+                }
+                JsonElement? channel = await GetKickChannelAsync(slug);
                 if (channel is null)
                 {
                     return CreatorPublishedContentResolutionDto.Unavailable();

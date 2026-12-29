@@ -100,6 +100,11 @@ namespace LundBot.Application.Features.Invites
 
                     return false;
                 }
+
+                _cacheService.Set(
+                    CacheKeys.GuildInvites(guild.GuildId),
+                    newInvites.ToList()
+                );
                 CreatorProfile? creatorProfile;
                 try
                 {
@@ -157,13 +162,30 @@ namespace LundBot.Application.Features.Invites
                 using var scope = _serviceProvider.CreateScope();
                 var leaderboardService = scope.ServiceProvider.GetRequiredService<IInviteLeaderboardService>();
 
-                bool registered = await leaderboardService.RegisterSuccessfullyInvitedUserAsync(
-                    guild,
-                    userJoined,
-                    inviter
-                );
-                _cacheService.Set(CacheKeys.GuildInvites(guild.GuildId), newInvites.ToList());
-                return registered;
+                try
+                {
+                    bool registered = await leaderboardService.RegisterSuccessfullyInvitedUserAsync(
+                        guild,
+                        userJoined,
+                        inviter
+                    );
+                    return registered;
+                }
+                catch (LundBot.Application.Common.Exceptions.CommandException ex)
+                {
+                    _logger.Warning(
+                        ex,
+                        "Could not record invite attribution for Discord user {UserId}; retaining the join for retry.",
+                        userJoined.UserId
+                    );
+                    _pendingInviteJoins[(guild.GuildId, userJoined.UserId)] = new PendingInviteJoin(
+                        guild,
+                        userJoined,
+                        usedInvite,
+                        newInvites.ToList()
+                    );
+                    return false;
+                }
             }
             finally
             {
@@ -193,6 +215,7 @@ namespace LundBot.Application.Features.Invites
                         : pending.UsedInvite.Inviter;
                     if (inviter is null)
                     {
+                        _pendingInviteJoins.TryRemove(key, out _);
                         continue;
                     }
 
@@ -207,10 +230,10 @@ namespace LundBot.Application.Features.Invites
                     if (registered)
                     {
                         _pendingInviteJoins.TryRemove(key, out _);
-                        _cacheService.Set(
-                            CacheKeys.GuildInvites(guild.GuildId),
-                            pending.NewInviteSnapshot
-                        );
+                    }
+                    else
+                    {
+                        _pendingInviteJoins.TryRemove(key, out _);
                     }
                 }
                 catch (RepositoryException)

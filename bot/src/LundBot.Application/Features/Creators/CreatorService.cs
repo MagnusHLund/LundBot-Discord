@@ -20,10 +20,7 @@ namespace LundBot.Application.Features.Creators
             CreatorLock
         > _creatorLocks = new();
         private static readonly object _creatorLocksGate = new();
-        private static readonly ConcurrentDictionary<
-            (ulong GuildId, ulong DiscordUserId, ulong MessageId),
-            byte
-        > _acceptedAdvertisements = new();
+        private static readonly ConcurrentDictionary<ulong, long> _creatorSettingsGenerations = new();
 
         private readonly ICreatorRepository _creatorRepository;
         private readonly IDiscordChannelService _discordChannelService;
@@ -52,6 +49,7 @@ namespace LundBot.Application.Features.Creators
 
         public async Task<bool> ConfigureCreatorRoleAsync(ulong guildId, ulong creatorRoleId)
         {
+            InvalidateCreatorSettings(guildId);
             bool saved = await _creatorRepository.SaveCreatorRoleIdAsync(guildId, creatorRoleId);
             if (saved)
             {
@@ -66,6 +64,7 @@ namespace LundBot.Application.Features.Creators
             {
                 return false;
             }
+            InvalidateCreatorSettings(guildId);
             bool saved = await _creatorRepository.UpdateCooldownMinutesAsync(guildId, cooldownMinutes);
             if (saved)
             {
@@ -79,6 +78,7 @@ namespace LundBot.Application.Features.Creators
             ulong channelId
         )
         {
+            InvalidateCreatorSettings(guildId);
             DiscordChannelDto? channel = await _discordChannelService.GetChannelAsync(channelId);
             if (
                 channel is null
@@ -348,8 +348,7 @@ namespace LundBot.Application.Features.Creators
                     channelId,
                     discordUserId,
                     messageContent,
-                    recordCooldown: messageId is not ulong id
-                        || !_acceptedAdvertisements.ContainsKey((guildId, discordUserId, id)),
+                    recordCooldown: true,
                     messageId: messageId
                 );
             }
@@ -358,6 +357,17 @@ namespace LundBot.Application.Features.Creators
                 creatorLock.Semaphore.Release();
                 ReleaseCreatorLock(lockKey, creatorLock);
             }
+        }
+
+        public async Task<bool> ClearAcceptedAdvertisementAsync(
+            ulong guildId,
+            ulong discordUserId,
+            ulong messageId
+        )
+        {
+            CreatorProfile? profile = await _creatorRepository.GetProfileAsync(guildId, discordUserId);
+            return profile is not null
+                && await _creatorRepository.ClearAcceptedAdvertisementMessageAsync(profile.Id, messageId);
         }
 
         private async Task<CreatorAdvertisementValidationDto> ValidateAdvertisementUnderLockAsync(
@@ -378,13 +388,17 @@ namespace LundBot.Application.Features.Creators
             CreatorProfile? profile = await _creatorRepository.GetProfileAsync(guildId, discordUserId);
             if (profile is null)
             {
-                if (messageId is ulong rejectedMessageId)
-                {
-                    _acceptedAdvertisements.TryRemove((guildId, discordUserId, rejectedMessageId), out _);
-                }
                 return CreatorAdvertisementValidationDto.Rejected(
                     "Only registered creators can post in this advertising channel. Ask an administrator to register you first."
                 );
+            }
+
+            if (
+                messageId is ulong acceptedMessageId
+                && profile.AcceptedAdvertisementMessageId == acceptedMessageId
+            )
+            {
+                recordCooldown = false;
             }
 
             DateTime nowUtc = DateTime.UtcNow;
@@ -443,12 +457,13 @@ namespace LundBot.Application.Features.Creators
                     {
                         return CreatorAdvertisementValidationDto.Accepted;
                     }
-                    if (await _creatorRepository.TryRecordAdvertisementAsync(profile.Id, settings.CooldownMinutes, nowUtc))
+                    if (await _creatorRepository.TryRecordAdvertisementAsync(
+                        profile.Id,
+                        settings.CooldownMinutes,
+                        nowUtc,
+                        messageId
+                    ))
                     {
-                        if (messageId is ulong id)
-                        {
-                            _acceptedAdvertisements[(guildId, discordUserId, id)] = 1;
-                        }
                         return CreatorAdvertisementValidationDto.Accepted;
                     }
 
@@ -467,17 +482,19 @@ namespace LundBot.Application.Features.Creators
                 }
             }
 
-            if (messageId is ulong invalidMessageId)
-            {
-                _acceptedAdvertisements.TryRemove((guildId, discordUserId, invalidMessageId), out _);
-            }
             return CreatorAdvertisementValidationDto.Rejected(
                 "I could not verify this post. Use a Twitch, YouTube, or Kick link from an account registered to you, and make sure your personal Discord invite is in that channel bio or YouTube video description."
             );
         }
 
+        private static void InvalidateCreatorSettings(ulong guildId)
+        {
+            _creatorSettingsGenerations.AddOrUpdate(guildId, 1, (_, generation) => generation + 1);
+        }
+
         private async Task<CreatorGuildSettings?> GetCreatorSettingsAsync(ulong guildId)
         {
+            long generation = _creatorSettingsGenerations.GetOrAdd(guildId, 0);
             CreatorGuildSettings? cached = _cacheService?.Get<CreatorGuildSettings>(
                 CacheKeys.CreatorSettings(guildId)
             );
@@ -489,11 +506,14 @@ namespace LundBot.Application.Features.Creators
             CreatorGuildSettings? settings = await _creatorRepository.GetSettingsByGuildIdAsync(guildId);
             if (settings is not null)
             {
-                _cacheService?.Set(
-                    CacheKeys.CreatorSettings(guildId),
-                    settings,
-                    TimeSpan.FromMinutes(5)
-                );
+                if (_creatorSettingsGenerations.GetOrAdd(guildId, 0) == generation)
+                {
+                    _cacheService?.Set(
+                        CacheKeys.CreatorSettings(guildId),
+                        settings,
+                        TimeSpan.FromMinutes(5)
+                    );
+                }
             }
             return settings;
         }
