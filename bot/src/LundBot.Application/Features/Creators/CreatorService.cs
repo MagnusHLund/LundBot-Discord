@@ -17,8 +17,9 @@ namespace LundBot.Application.Features.Creators
         );
         private static readonly ConcurrentDictionary<
             (ulong GuildId, ulong DiscordUserId),
-            SemaphoreSlim
+            CreatorLock
         > _creatorLocks = new();
+        private static readonly object _creatorLocksGate = new();
         private static readonly ConcurrentDictionary<
             (ulong GuildId, ulong DiscordUserId, ulong MessageId),
             byte
@@ -108,15 +109,16 @@ namespace LundBot.Application.Features.Creators
         )
         {
             (ulong GuildId, ulong DiscordUserId) lockKey = (guildId, discordUserId);
-            SemaphoreSlim creatorLock = GetCreatorLock(lockKey);
-            await creatorLock.WaitAsync();
+            CreatorLock creatorLock = AcquireCreatorLock(lockKey);
+            await creatorLock.Semaphore.WaitAsync();
             try
             {
                 return await RegisterUnderLockAsync(guildId, discordUserId, platform, accountInput);
             }
             finally
             {
-                creatorLock.Release();
+                creatorLock.Semaphore.Release();
+                ReleaseCreatorLock(lockKey, creatorLock);
             }
         }
 
@@ -235,15 +237,16 @@ namespace LundBot.Application.Features.Creators
         )
         {
             (ulong GuildId, ulong DiscordUserId) lockKey = (guildId, discordUserId);
-            SemaphoreSlim creatorLock = GetCreatorLock(lockKey);
-            await creatorLock.WaitAsync();
+            CreatorLock creatorLock = AcquireCreatorLock(lockKey);
+            await creatorLock.Semaphore.WaitAsync();
             try
             {
                 return await UnregisterUnderLockAsync(guildId, discordUserId, platform);
             }
             finally
             {
-                creatorLock.Release();
+                creatorLock.Semaphore.Release();
+                ReleaseCreatorLock(lockKey, creatorLock);
             }
         }
 
@@ -301,8 +304,8 @@ namespace LundBot.Application.Features.Creators
             }
 
             (ulong GuildId, ulong DiscordUserId) lockKey = (guildId, discordUserId);
-            SemaphoreSlim creatorLock = GetCreatorLock(lockKey);
-            await creatorLock.WaitAsync();
+            CreatorLock creatorLock = AcquireCreatorLock(lockKey);
+            await creatorLock.Semaphore.WaitAsync();
             try
             {
                 return await ValidateAdvertisementUnderLockAsync(
@@ -316,7 +319,8 @@ namespace LundBot.Application.Features.Creators
             }
             finally
             {
-                creatorLock.Release();
+                creatorLock.Semaphore.Release();
+                ReleaseCreatorLock(lockKey, creatorLock);
             }
         }
 
@@ -335,8 +339,8 @@ namespace LundBot.Application.Features.Creators
             }
 
             (ulong GuildId, ulong DiscordUserId) lockKey = (guildId, discordUserId);
-            SemaphoreSlim creatorLock = GetCreatorLock(lockKey);
-            await creatorLock.WaitAsync();
+            CreatorLock creatorLock = AcquireCreatorLock(lockKey);
+            await creatorLock.Semaphore.WaitAsync();
             try
             {
                 return await ValidateAdvertisementUnderLockAsync(
@@ -351,7 +355,8 @@ namespace LundBot.Application.Features.Creators
             }
             finally
             {
-                creatorLock.Release();
+                creatorLock.Semaphore.Release();
+                ReleaseCreatorLock(lockKey, creatorLock);
             }
         }
 
@@ -537,8 +542,41 @@ namespace LundBot.Application.Features.Creators
             return false;
         }
 
-        private static SemaphoreSlim GetCreatorLock((ulong GuildId, ulong DiscordUserId) lockKey) =>
-            _creatorLocks.GetOrAdd(lockKey, _ => new SemaphoreSlim(1, 1));
+        private static CreatorLock AcquireCreatorLock(
+            (ulong GuildId, ulong DiscordUserId) lockKey
+        )
+        {
+            lock (_creatorLocksGate)
+            {
+                CreatorLock creatorLock = _creatorLocks.GetOrAdd(
+                    lockKey,
+                    _ => new CreatorLock()
+                );
+                creatorLock.UseCount++;
+                return creatorLock;
+            }
+        }
+
+        private static void ReleaseCreatorLock(
+            (ulong GuildId, ulong DiscordUserId) lockKey,
+            CreatorLock creatorLock
+        )
+        {
+            lock (_creatorLocksGate)
+            {
+                creatorLock.UseCount--;
+                if (creatorLock.UseCount == 0)
+                {
+                    _creatorLocks.TryRemove(lockKey, out _);
+                }
+            }
+        }
+
+        private sealed class CreatorLock
+        {
+            public SemaphoreSlim Semaphore { get; } = new(1, 1);
+            public int UseCount;
+        }
 
         private async Task<DiscordInviteLookupStatusEnum> GetCreatorInviteLookupStatusAsync(
             string inviteCode,

@@ -331,6 +331,11 @@ namespace LundBot.Infrastructure.Creators
             try
             {
                 using HttpResponseMessage response = await _httpClient.GetAsync(url);
+                if (response.StatusCode is System.Net.HttpStatusCode.NotFound
+                    or System.Net.HttpStatusCode.BadRequest)
+                {
+                    return CreatorPublishedContentResolutionDto.Invalid();
+                }
                 if (!response.IsSuccessStatusCode)
                 {
                     return CreatorPublishedContentResolutionDto.Unavailable();

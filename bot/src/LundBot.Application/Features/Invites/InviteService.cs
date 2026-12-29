@@ -116,6 +116,10 @@ namespace LundBot.Application.Features.Invites
                         usedInvite.InviteCode,
                         userJoined.UserId
                     );
+                    _cacheService.Set(
+                        CacheKeys.GuildInvites(guild.GuildId),
+                        newInvites.ToList()
+                    );
                     _pendingInviteJoins[(guild.GuildId, userJoined.UserId)] = new PendingInviteJoin(
                         guild,
                         userJoined,
