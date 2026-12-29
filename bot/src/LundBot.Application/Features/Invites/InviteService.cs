@@ -48,8 +48,6 @@ namespace LundBot.Application.Features.Invites
                     CacheKeys.GuildInvites(guild.GuildId)
                 );
 
-                _cacheService.Set(CacheKeys.GuildInvites(guild.GuildId), newInvites.ToList());
-
                 if (oldInvites is null)
                 {
                     _logger.Information(
@@ -120,13 +118,20 @@ namespace LundBot.Application.Features.Invites
                         usedInvite.InviteCode
                     );
 
+                    _cacheService.Set(CacheKeys.GuildInvites(guild.GuildId), newInvites.ToList());
                     return false;
                 }
 
                 using var scope = _serviceProvider.CreateScope();
                 var leaderboardService = scope.ServiceProvider.GetRequiredService<IInviteLeaderboardService>();
 
-                return await leaderboardService.RegisterSuccessfullyInvitedUserAsync(guild, userJoined, inviter);
+                bool registered = await leaderboardService.RegisterSuccessfullyInvitedUserAsync(
+                    guild,
+                    userJoined,
+                    inviter
+                );
+                _cacheService.Set(CacheKeys.GuildInvites(guild.GuildId), newInvites.ToList());
+                return registered;
             }
             finally
             {

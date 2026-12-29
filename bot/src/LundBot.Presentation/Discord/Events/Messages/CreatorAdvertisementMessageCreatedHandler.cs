@@ -35,6 +35,15 @@ namespace LundBot.Presentation.Discord.Events.Messages
                 message.Content ?? string.Empty
             );
 
+            if (validation.ShouldRetry)
+            {
+                await userService.SendDirectMessageAsync(
+                    eventArgs.Author.Id,
+                    $"{validation.Reason} Lundbot will not delete this post."
+                );
+                return;
+            }
+
             if (!validation.ShouldDelete)
             {
                 return;

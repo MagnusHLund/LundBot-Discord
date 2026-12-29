@@ -14,8 +14,17 @@ namespace LundBot.Infrastructure.Discord.Channels.Mappings
                 isMessageChannel && permissions.HasPermission(DiscordPermission.SendMessages);
             bool canCreateInvites = isMessageChannel && permissions.HasPermission(DiscordPermission.CreateInvite);
             bool canManageMessages = isMessageChannel && permissions.HasPermission(DiscordPermission.ManageMessages);
+            bool canReadMessageHistory =
+                isMessageChannel && permissions.HasPermission(DiscordPermission.ReadMessageHistory);
 
-            return new DiscordChannelDto(channel.Id, channel.Guild.Id, canSendMessages, canCreateInvites, canManageMessages);
+            return new DiscordChannelDto(
+                channel.Id,
+                channel.Guild.Id,
+                canSendMessages,
+                canCreateInvites,
+                canManageMessages,
+                canReadMessageHistory
+            );
         }
     }
 }

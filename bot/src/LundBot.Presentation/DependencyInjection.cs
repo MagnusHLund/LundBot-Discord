@@ -90,6 +90,7 @@ namespace LundBot.Presentation
                 events.AddEventHandlers<CommandErroredHandler>();
                 events.AddEventHandlers<GuildCreatedHandler>();
                 events.AddEventHandlers<CreatorAdvertisementMessageCreatedHandler>();
+                events.AddEventHandlers<CreatorAdvertisementMessageUpdatedHandler>();
             });
 
             return services;

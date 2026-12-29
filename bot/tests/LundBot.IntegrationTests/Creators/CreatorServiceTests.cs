@@ -106,7 +106,13 @@ public sealed class CreatorServiceTests
     {
         CreatorProfile profile = SetUpRegisteredCreator($"Description with https://discord.gg/{InviteCode}");
         _platformService.ResolvePublishedContentAsync(VideoUrl).Returns(
-            new CreatorPublishedContentDto(CreatorPlatformEnum.YouTube, "someOtherChannel", $"https://discord.gg/{InviteCode}")
+            CreatorPublishedContentResolutionDto.Resolved(
+                new CreatorPublishedContentDto(
+                    CreatorPlatformEnum.YouTube,
+                    "someOtherChannel",
+                    $"Description with https://discord.gg/{InviteCode}"
+                )
+            )
         );
 
         CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
@@ -198,7 +204,9 @@ public sealed class CreatorServiceTests
         _repository.GetProfileAsync(GuildId, UserId).Returns(profile);
         _repository.GetAccountsForProfileAsync(profile.Id).Returns((IReadOnlyList<CreatorAccount>)new[] { account });
         _platformService.ResolvePublishedContentAsync(VideoUrl).Returns(
-            new CreatorPublishedContentDto(CreatorPlatformEnum.YouTube, account.ProviderAccountId, description)
+            CreatorPublishedContentResolutionDto.Resolved(
+                new CreatorPublishedContentDto(CreatorPlatformEnum.YouTube, account.ProviderAccountId, description)
+            )
         );
         return profile;
     }

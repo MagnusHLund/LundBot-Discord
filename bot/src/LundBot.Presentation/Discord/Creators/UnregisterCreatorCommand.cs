@@ -41,11 +41,20 @@ namespace LundBot.Presentation.Discord.Creators
                 return;
             }
 
-            await TaskWithErrorHandlingAsync(
-                context,
-                () => _creatorService.UnregisterAsync(context.Guild!.Id, context.User.Id, platform),
-                $"Your {platform} creator registration was removed."
+            CreatorUnregistrationStatusEnum status = await _creatorService.UnregisterAsync(
+                context.Guild!.Id,
+                context.User.Id,
+                platform
             );
+            string response = status switch
+            {
+                CreatorUnregistrationStatusEnum.Removed =>
+                    $"Your {platform} creator registration was removed.",
+                CreatorUnregistrationStatusEnum.RoleRemovalFailed =>
+                    "Your creator account was removed, but Lundbot could not remove the Creator role. Ask an administrator to remove it manually or retry `/creator-unregister`.",
+                _ => $"You do not have a registered {platform} creator account.",
+            };
+            await EditResponseAsync(context, response);
         }
     }
 }

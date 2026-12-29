@@ -1,5 +1,6 @@
 using DSharpPlus;
 using DSharpPlus.Entities;
+using DSharpPlus.Exceptions;
 using LundBot.Application.Discord.Invites;
 using LundBot.Infrastructure.Discord.Invites.Mappings;
 
@@ -39,17 +40,30 @@ namespace LundBot.Infrastructure.Discord.Invites
             }
         }
 
-        public async Task<DiscordInviteDto?> GetInviteAsync(string inviteCode)
+        public async Task<DiscordInviteLookupDto> GetInviteAsync(string inviteCode)
         {
             try
             {
                 DiscordInvite invite = await _discordClient.GetInviteByCodeAsync(inviteCode);
-                return invite.Map();
+                return new DiscordInviteLookupDto(
+                    DiscordInviteLookupStatusEnum.Found,
+                    invite.Map()
+                );
+            }
+            catch (NotFoundException)
+            {
+                return new DiscordInviteLookupDto(
+                    DiscordInviteLookupStatusEnum.NotFound,
+                    null
+                );
             }
             catch (Exception ex)
             {
                 _logger.Warning(ex, "Failed to resolve Discord invite {InviteCode}.", inviteCode);
-                return null;
+                return new DiscordInviteLookupDto(
+                    DiscordInviteLookupStatusEnum.Unavailable,
+                    null
+                );
             }
         }
     }

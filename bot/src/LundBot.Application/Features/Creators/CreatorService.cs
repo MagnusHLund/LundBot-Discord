@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using LundBot.Application.Discord.Channels;
 using LundBot.Application.Discord.Invites;
 using LundBot.Application.Discord.Roles;
+using LundBot.Application.Common.Caching;
 using LundBot.Domain.Creators;
 using LundBot.Application.Features.Creators.Dtos;
 
@@ -14,13 +15,17 @@ namespace LundBot.Application.Features.Creators
             @"https?://[^\s<>]+",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
         );
-        private static readonly ConcurrentDictionary<(ulong GuildId, ulong DiscordUserId), SemaphoreSlim> _creatorLocks = new();
+        private static readonly ConcurrentDictionary<
+            (ulong GuildId, ulong DiscordUserId),
+            CreatorLock
+        > _creatorLocks = new();
 
         private readonly ICreatorRepository _creatorRepository;
         private readonly IDiscordChannelService _discordChannelService;
         private readonly IDiscordInviteService _discordInviteService;
         private readonly IDiscordRoleService _discordRoleService;
         private readonly ICreatorStreamingPlatformService _streamingPlatformService;
+        private readonly ICacheService? _cacheService;
         private readonly ILogger _logger = Log.ForContext<CreatorService>();
 
         public CreatorService(
@@ -28,7 +33,8 @@ namespace LundBot.Application.Features.Creators
             IDiscordChannelService discordChannelService,
             IDiscordInviteService discordInviteService,
             IDiscordRoleService discordRoleService,
-            ICreatorStreamingPlatformService streamingPlatformService
+            ICreatorStreamingPlatformService streamingPlatformService,
+            ICacheService? cacheService = null
         )
         {
             _creatorRepository = creatorRepository;
@@ -36,18 +42,31 @@ namespace LundBot.Application.Features.Creators
             _discordInviteService = discordInviteService;
             _discordRoleService = discordRoleService;
             _streamingPlatformService = streamingPlatformService;
+            _cacheService = cacheService;
         }
 
-        public Task<bool> ConfigureCreatorRoleAsync(ulong guildId, ulong creatorRoleId) =>
-            _creatorRepository.SaveCreatorRoleIdAsync(guildId, creatorRoleId);
+        public async Task<bool> ConfigureCreatorRoleAsync(ulong guildId, ulong creatorRoleId)
+        {
+            bool saved = await _creatorRepository.SaveCreatorRoleIdAsync(guildId, creatorRoleId);
+            if (saved)
+            {
+                _cacheService?.Clear(CacheKeys.CreatorSettings(guildId));
+            }
+            return saved;
+        }
 
-        public Task<bool> UpdateCooldownAsync(ulong guildId, int cooldownMinutes)
+        public async Task<bool> UpdateCooldownAsync(ulong guildId, int cooldownMinutes)
         {
             if (cooldownMinutes is < 60 or > 10080)
             {
-                return Task.FromResult(false);
+                return false;
             }
-            return _creatorRepository.UpdateCooldownMinutesAsync(guildId, cooldownMinutes);
+            bool saved = await _creatorRepository.UpdateCooldownMinutesAsync(guildId, cooldownMinutes);
+            if (saved)
+            {
+                _cacheService?.Clear(CacheKeys.CreatorSettings(guildId));
+            }
+            return saved;
         }
 
         public async Task<CreatorAdvertisingChannelConfigurationResultEnum> ConfigureAdvertisingChannelAsync(
@@ -62,14 +81,19 @@ namespace LundBot.Application.Features.Creators
                 || !channel.CanSendMessages
                 || !channel.CanCreateInvites
                 || !channel.CanManageMessages
+                || !channel.CanReadMessageHistory
             )
             {
                 return CreatorAdvertisingChannelConfigurationResultEnum.InvalidChannel;
             }
 
-            return await _creatorRepository.SaveAdvertisingChannelIdAsync(guildId, channelId)
-                ? CreatorAdvertisingChannelConfigurationResultEnum.Configured
-                : CreatorAdvertisingChannelConfigurationResultEnum.Failed;
+            bool saved = await _creatorRepository.SaveAdvertisingChannelIdAsync(guildId, channelId);
+            if (saved)
+            {
+                _cacheService?.Clear(CacheKeys.CreatorSettings(guildId));
+                return CreatorAdvertisingChannelConfigurationResultEnum.Configured;
+            }
+            return CreatorAdvertisingChannelConfigurationResultEnum.Failed;
         }
 
         public async Task<CreatorRegistrationResultDto> RegisterAsync(
@@ -79,15 +103,18 @@ namespace LundBot.Application.Features.Creators
             string accountInput
         )
         {
-            SemaphoreSlim creatorLock = GetCreatorLock(guildId, discordUserId);
-            await creatorLock.WaitAsync();
+            (ulong GuildId, ulong DiscordUserId) lockKey = (guildId, discordUserId);
+            CreatorLock creatorLock = GetCreatorLock(lockKey);
+            Interlocked.Increment(ref creatorLock.UseCount);
+            await creatorLock.Semaphore.WaitAsync();
             try
             {
                 return await RegisterUnderLockAsync(guildId, discordUserId, platform, accountInput);
             }
             finally
             {
-                creatorLock.Release();
+                creatorLock.Semaphore.Release();
+                ReleaseCreatorLock(lockKey, creatorLock);
             }
         }
 
@@ -98,7 +125,7 @@ namespace LundBot.Application.Features.Creators
             string accountInput
         )
         {
-            CreatorGuildSettings? settings = await _creatorRepository.GetSettingsByGuildIdAsync(guildId);
+            CreatorGuildSettings? settings = await GetCreatorSettingsAsync(guildId);
             if (settings?.AdvertisingChannelId is not ulong advertisingChannelId)
             {
                 return new CreatorRegistrationResultDto(CreatorRegistrationStatusEnum.SettingsNotConfigured);
@@ -136,11 +163,18 @@ namespace LundBot.Application.Features.Creators
             }
 
             string inviteCode;
-            if (profile is not null && await IsValidCreatorInviteAsync(profile.InviteCode, guildId))
+            DiscordInviteLookupStatusEnum inviteLookupStatus = DiscordInviteLookupStatusEnum.NotFound;
+            if (profile is not null)
             {
-                inviteCode = profile.InviteCode;
+                inviteLookupStatus = await GetCreatorInviteLookupStatusAsync(profile.InviteCode, guildId);
             }
-            else
+
+            if (profile is not null && inviteLookupStatus == DiscordInviteLookupStatusEnum.Unavailable)
+            {
+                return new CreatorRegistrationResultDto(CreatorRegistrationStatusEnum.Failed);
+            }
+
+            if (profile is null || inviteLookupStatus != DiscordInviteLookupStatusEnum.Found)
             {
                 DiscordInviteDto? invite = await _discordInviteService.CreateNonExpiringUniqueInviteAsync(
                     advertisingChannelId,
@@ -156,6 +190,10 @@ namespace LundBot.Application.Features.Creators
                 {
                     return new CreatorRegistrationResultDto(CreatorRegistrationStatusEnum.Failed);
                 }
+            }
+            else
+            {
+                inviteCode = profile.InviteCode;
             }
 
             CreatorRegistrationStatusEnum status = await _creatorRepository.RegisterAccountAsync(
@@ -188,42 +226,61 @@ namespace LundBot.Application.Features.Creators
             );
         }
 
-        public async Task<bool> UnregisterAsync(ulong guildId, ulong discordUserId, CreatorPlatformEnum platform)
+        public async Task<CreatorUnregistrationStatusEnum> UnregisterAsync(
+            ulong guildId,
+            ulong discordUserId,
+            CreatorPlatformEnum platform
+        )
         {
-            SemaphoreSlim creatorLock = GetCreatorLock(guildId, discordUserId);
-            await creatorLock.WaitAsync();
+            (ulong GuildId, ulong DiscordUserId) lockKey = (guildId, discordUserId);
+            CreatorLock creatorLock = GetCreatorLock(lockKey);
+            Interlocked.Increment(ref creatorLock.UseCount);
+            await creatorLock.Semaphore.WaitAsync();
             try
             {
                 return await UnregisterUnderLockAsync(guildId, discordUserId, platform);
             }
             finally
             {
-                creatorLock.Release();
+                creatorLock.Semaphore.Release();
+                ReleaseCreatorLock(lockKey, creatorLock);
             }
         }
 
-        private async Task<bool> UnregisterUnderLockAsync(
+        private async Task<CreatorUnregistrationStatusEnum> UnregisterUnderLockAsync(
             ulong guildId,
             ulong discordUserId,
             CreatorPlatformEnum platform
         )
         {
             CreatorProfile? profile = await _creatorRepository.GetProfileAsync(guildId, discordUserId);
-            if (profile is null || !await _creatorRepository.RemoveAccountAsync(guildId, discordUserId, platform))
+            if (profile is null)
             {
-                return false;
+                return CreatorUnregistrationStatusEnum.NotRegistered;
             }
+
+            bool accountRemoved = await _creatorRepository.RemoveAccountAsync(guildId, discordUserId, platform);
 
             IReadOnlyList<CreatorAccount> remainingAccounts = await _creatorRepository.GetAccountsForProfileAsync(
                 profile.Id
             );
-            CreatorGuildSettings? settings = await _creatorRepository.GetSettingsByGuildIdAsync(guildId);
+            CreatorGuildSettings? settings = await GetCreatorSettingsAsync(guildId);
             if (remainingAccounts.Count == 0 && settings?.CreatorRoleId is ulong roleId)
             {
-                await _discordRoleService.RemoveRoleFromMemberAsync(guildId, discordUserId, roleId);
+                bool roleRemoved = await _discordRoleService.RemoveRoleFromMemberAsync(
+                    guildId,
+                    discordUserId,
+                    roleId
+                );
+                if (!roleRemoved)
+                {
+                    return CreatorUnregistrationStatusEnum.RoleRemovalFailed;
+                }
             }
 
-            return true;
+            return accountRemoved
+                ? CreatorUnregistrationStatusEnum.Removed
+                : CreatorUnregistrationStatusEnum.NotRegistered;
         }
 
         public Task<IReadOnlyList<CreatorProfile>> GetCreatorDirectoryAsync(ulong guildId) =>
@@ -236,15 +293,64 @@ namespace LundBot.Application.Features.Creators
             string messageContent
         )
         {
-            SemaphoreSlim creatorLock = GetCreatorLock(guildId, discordUserId);
-            await creatorLock.WaitAsync();
+            CreatorGuildSettings? settings = await GetCreatorSettingsAsync(guildId);
+            if (settings?.AdvertisingChannelId != channelId)
+            {
+                return CreatorAdvertisementValidationDto.Ignored;
+            }
+
+            (ulong GuildId, ulong DiscordUserId) lockKey = (guildId, discordUserId);
+            CreatorLock creatorLock = GetCreatorLock(lockKey);
+            Interlocked.Increment(ref creatorLock.UseCount);
+            await creatorLock.Semaphore.WaitAsync();
             try
             {
-                return await ValidateAdvertisementUnderLockAsync(guildId, channelId, discordUserId, messageContent);
+                return await ValidateAdvertisementUnderLockAsync(
+                    guildId,
+                    channelId,
+                    discordUserId,
+                    messageContent,
+                    recordCooldown: true
+                );
             }
             finally
             {
-                creatorLock.Release();
+                creatorLock.Semaphore.Release();
+                ReleaseCreatorLock(lockKey, creatorLock);
+            }
+        }
+
+        public async Task<CreatorAdvertisementValidationDto> ValidateAdvertisementEditAsync(
+            ulong guildId,
+            ulong channelId,
+            ulong discordUserId,
+            string messageContent
+        )
+        {
+            CreatorGuildSettings? settings = await GetCreatorSettingsAsync(guildId);
+            if (settings?.AdvertisingChannelId != channelId)
+            {
+                return CreatorAdvertisementValidationDto.Ignored;
+            }
+
+            (ulong GuildId, ulong DiscordUserId) lockKey = (guildId, discordUserId);
+            CreatorLock creatorLock = GetCreatorLock(lockKey);
+            Interlocked.Increment(ref creatorLock.UseCount);
+            await creatorLock.Semaphore.WaitAsync();
+            try
+            {
+                return await ValidateAdvertisementUnderLockAsync(
+                    guildId,
+                    channelId,
+                    discordUserId,
+                    messageContent,
+                    recordCooldown: false
+                );
+            }
+            finally
+            {
+                creatorLock.Semaphore.Release();
+                ReleaseCreatorLock(lockKey, creatorLock);
             }
         }
 
@@ -252,10 +358,11 @@ namespace LundBot.Application.Features.Creators
             ulong guildId,
             ulong channelId,
             ulong discordUserId,
-            string messageContent
+            string messageContent,
+            bool recordCooldown
         )
         {
-            CreatorGuildSettings? settings = await _creatorRepository.GetSettingsByGuildIdAsync(guildId);
+            CreatorGuildSettings? settings = await GetCreatorSettingsAsync(guildId);
             if (settings?.AdvertisingChannelId != channelId)
             {
                 return CreatorAdvertisementValidationDto.Ignored;
@@ -270,7 +377,7 @@ namespace LundBot.Application.Features.Creators
             }
 
             DateTime nowUtc = DateTime.UtcNow;
-            if (profile.LastAdvertisedAtUtc is DateTime lastAdvertisedAtUtc)
+            if (recordCooldown && profile.LastAdvertisedAtUtc is DateTime lastAdvertisedAtUtc)
             {
                 DateTime nextAllowedAtUtc = lastAdvertisedAtUtc.AddMinutes(settings.CooldownMinutes);
                 if (nowUtc < nextAllowedAtUtc)
@@ -292,8 +399,18 @@ namespace LundBot.Application.Features.Creators
             foreach (Match match in _linkRegex.Matches(messageContent))
             {
                 string url = match.Value.TrimEnd('.', ',', '!', '?', ';', ':', ')', ']', '}');
-                CreatorPublishedContentDto? content = await _streamingPlatformService.ResolvePublishedContentAsync(url);
-                if (content is null)
+                CreatorPublishedContentResolutionDto resolution =
+                    await _streamingPlatformService.ResolvePublishedContentAsync(url);
+                if (resolution.Status == CreatorPublishedContentResolutionStatusEnum.Unavailable)
+                {
+                    return CreatorAdvertisementValidationDto.Retry(
+                        "I could not verify this post because a platform API was temporarily unavailable. Please repost it in a moment."
+                    );
+                }
+                if (
+                    resolution.Status != CreatorPublishedContentResolutionStatusEnum.Resolved
+                    || resolution.Content is not CreatorPublishedContentDto content
+                )
                 {
                     continue;
                 }
@@ -311,6 +428,10 @@ namespace LundBot.Application.Features.Creators
                     && ContainsCreatorInvite(content.Description, profile.InviteCode)
                 )
                 {
+                    if (!recordCooldown)
+                    {
+                        return CreatorAdvertisementValidationDto.Accepted;
+                    }
                     if (await _creatorRepository.TryRecordAdvertisementAsync(profile.Id, settings.CooldownMinutes, nowUtc))
                     {
                         return CreatorAdvertisementValidationDto.Accepted;
@@ -325,7 +446,7 @@ namespace LundBot.Application.Features.Creators
                             return CreatorAdvertisementValidationDto.Rejected(BuildCooldownMessage(remaining));
                         }
                     }
-                    return CreatorAdvertisementValidationDto.Rejected(
+                    return CreatorAdvertisementValidationDto.Retry(
                         "I could not record your post right now. Please try again in a moment."
                     );
                 }
@@ -334,6 +455,28 @@ namespace LundBot.Application.Features.Creators
             return CreatorAdvertisementValidationDto.Rejected(
                 "I could not verify this post. Use a Twitch, YouTube, or Kick link from an account registered to you, and make sure your personal Discord invite is in that channel bio or YouTube video description."
             );
+        }
+
+        private async Task<CreatorGuildSettings?> GetCreatorSettingsAsync(ulong guildId)
+        {
+            CreatorGuildSettings? cached = _cacheService?.Get<CreatorGuildSettings>(
+                CacheKeys.CreatorSettings(guildId)
+            );
+            if (cached is not null)
+            {
+                return cached;
+            }
+
+            CreatorGuildSettings? settings = await _creatorRepository.GetSettingsByGuildIdAsync(guildId);
+            if (settings is not null)
+            {
+                _cacheService?.Set(
+                    CacheKeys.CreatorSettings(guildId),
+                    settings,
+                    TimeSpan.FromMinutes(5)
+                );
+            }
+            return settings;
         }
 
         private static string BuildCooldownMessage(TimeSpan remaining)
@@ -380,13 +523,47 @@ namespace LundBot.Application.Features.Creators
             return false;
         }
 
-        private static SemaphoreSlim GetCreatorLock(ulong guildId, ulong discordUserId) =>
-            _creatorLocks.GetOrAdd((guildId, discordUserId), _ => new SemaphoreSlim(1, 1));
+        private static CreatorLock GetCreatorLock((ulong GuildId, ulong DiscordUserId) lockKey) =>
+            _creatorLocks.GetOrAdd(lockKey, _ => new CreatorLock());
 
-        private async Task<bool> IsValidCreatorInviteAsync(string inviteCode, ulong expectedGuildId)
+        private static void ReleaseCreatorLock(
+            (ulong GuildId, ulong DiscordUserId) lockKey,
+            CreatorLock creatorLock
+        )
         {
-            DiscordInviteDto? invite = await _discordInviteService.GetInviteAsync(inviteCode);
-            return invite is not null && IsNonExpiringInviteForGuild(invite, expectedGuildId);
+            if (Interlocked.Decrement(ref creatorLock.UseCount) == 0)
+            {
+                if (
+                    Volatile.Read(ref creatorLock.UseCount) == 0
+                    &&
+                    _creatorLocks.TryGetValue(lockKey, out CreatorLock? current)
+                    && ReferenceEquals(current, creatorLock)
+                )
+                {
+                    _creatorLocks.TryRemove(lockKey, out _);
+                }
+            }
+        }
+
+        private async Task<DiscordInviteLookupStatusEnum> GetCreatorInviteLookupStatusAsync(
+            string inviteCode,
+            ulong expectedGuildId
+        )
+        {
+            DiscordInviteLookupDto lookup = await _discordInviteService.GetInviteAsync(inviteCode);
+            if (lookup.Status == DiscordInviteLookupStatusEnum.Unavailable)
+            {
+                return DiscordInviteLookupStatusEnum.Unavailable;
+            }
+            if (
+                lookup.Status == DiscordInviteLookupStatusEnum.Found
+                && lookup.Invite is DiscordInviteDto invite
+                && IsNonExpiringInviteForGuild(invite, expectedGuildId)
+            )
+            {
+                return DiscordInviteLookupStatusEnum.Found;
+            }
+            return DiscordInviteLookupStatusEnum.NotFound;
         }
 
         private static bool IsNonExpiringInviteForGuild(DiscordInviteDto invite, ulong expectedGuildId) =>
@@ -395,5 +572,11 @@ namespace LundBot.Application.Features.Creators
             && invite.ExpiresAt is null
             && !invite.IsRevoked
             && !string.IsNullOrWhiteSpace(invite.InviteCode);
+
+        private sealed class CreatorLock
+        {
+            public SemaphoreSlim Semaphore { get; } = new(1, 1);
+            public int UseCount;
+        }
     }
 }

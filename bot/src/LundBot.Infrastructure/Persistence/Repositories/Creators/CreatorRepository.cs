@@ -56,10 +56,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
         {
             try
             {
-                CreatorGuildSettings settings = await GetOrCreateSettingsAsync(guildId);
-                settings.CreatorRoleId = creatorRoleId;
-                await _context.SaveChangesAsync();
-                return true;
+                return await SaveSettingAsync(guildId, settings => settings.CreatorRoleId = creatorRoleId);
             }
             catch (Exception ex)
             {
@@ -72,10 +69,7 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
         {
             try
             {
-                CreatorGuildSettings settings = await GetOrCreateSettingsAsync(guildId);
-                settings.AdvertisingChannelId = channelId;
-                await _context.SaveChangesAsync();
-                return true;
+                return await SaveSettingAsync(guildId, settings => settings.AdvertisingChannelId = channelId);
             }
             catch (Exception ex)
             {
@@ -88,15 +82,34 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
         {
             try
             {
-                CreatorGuildSettings settings = await GetOrCreateSettingsAsync(guildId);
-                settings.CooldownMinutes = cooldownMinutes;
-                await _context.SaveChangesAsync();
-                return true;
+                return await SaveSettingAsync(guildId, settings => settings.CooldownMinutes = cooldownMinutes);
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Failed to update creator advertising cooldown for guild {GuildId}.", guildId);
                 return false;
+            }
+        }
+
+        private async Task<bool> SaveSettingAsync(
+            ulong guildId,
+            Action<CreatorGuildSettings> updateSetting
+        )
+        {
+            try
+            {
+                CreatorGuildSettings settings = await GetOrCreateSettingsAsync(guildId);
+                updateSetting(settings);
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+            {
+                _context.ChangeTracker.Clear();
+                CreatorGuildSettings settings = await GetOrCreateSettingsAsync(guildId);
+                updateSetting(settings);
+                await _context.SaveChangesAsync();
+                return true;
             }
         }
 

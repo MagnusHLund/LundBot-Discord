@@ -47,11 +47,11 @@ namespace LundBot.Infrastructure.Creators
                 _ => Task.FromResult<CreatorProviderAccountDto?>(null),
             };
 
-        public async Task<CreatorPublishedContentDto?> ResolvePublishedContentAsync(string url)
+        public async Task<CreatorPublishedContentResolutionDto> ResolvePublishedContentAsync(string url)
         {
             if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
             {
-                return null;
+                return CreatorPublishedContentResolutionDto.Invalid();
             }
 
             string host = uri.Host.ToLowerInvariant();
@@ -81,14 +81,23 @@ namespace LundBot.Infrastructure.Creators
                     ? null
                     : await GetTwitchDescriptionAsync(broadcasterId);
                 return broadcasterId is null || description is null
-                    ? null
-                    : new CreatorPublishedContentDto(CreatorPlatformEnum.Twitch, broadcasterId, description);
+                    ? CreatorPublishedContentResolutionDto.Unavailable()
+                    : CreatorPublishedContentResolutionDto.Resolved(
+                        new CreatorPublishedContentDto(CreatorPlatformEnum.Twitch, broadcasterId, description)
+                    );
             }
 
             if (host is "youtube.com" or "www.youtube.com" or "m.youtube.com" or "youtu.be" or "www.youtu.be")
             {
                 string? videoId = TryGetYouTubeVideoId(uri);
-                return videoId is null ? null : await GetYouTubeVideoAsync(videoId);
+                if (videoId is null)
+                {
+                    return CreatorPublishedContentResolutionDto.Invalid();
+                }
+                CreatorPublishedContentDto? content = await GetYouTubeVideoAsync(videoId);
+                return content is null
+                    ? CreatorPublishedContentResolutionDto.Unavailable()
+                    : CreatorPublishedContentResolutionDto.Resolved(content);
             }
 
             if (host is "kick.com" or "www.kick.com")
@@ -97,7 +106,7 @@ namespace LundBot.Infrastructure.Creators
                 JsonElement? channel = slug is null ? null : await GetKickChannelAsync(slug);
                 if (channel is null)
                 {
-                    return null;
+                    return CreatorPublishedContentResolutionDto.Unavailable();
                 }
                 string broadcasterId = channel.Value.GetProperty("broadcaster_user_id").GetInt64().ToString(CultureInfo.InvariantCulture);
                 string description = channel.Value.TryGetProperty("channel_description", out JsonElement channelDescription)
@@ -120,11 +129,13 @@ namespace LundBot.Infrastructure.Creators
                     );
                 }
                 return string.IsNullOrWhiteSpace(broadcasterId)
-                    ? null
-                    : new CreatorPublishedContentDto(CreatorPlatformEnum.Kick, broadcasterId, description);
+                    ? CreatorPublishedContentResolutionDto.Invalid()
+                    : CreatorPublishedContentResolutionDto.Resolved(
+                        new CreatorPublishedContentDto(CreatorPlatformEnum.Kick, broadcasterId, description)
+                    );
             }
 
-            return null;
+            return CreatorPublishedContentResolutionDto.Invalid();
         }
 
         private bool HasTwitchCredentials =>
@@ -608,7 +619,7 @@ namespace LundBot.Infrastructure.Creators
                 }
                 if (segments.Length > 0 && segments[0].StartsWith('@'))
                 {
-                    identifier = segments[0];
+                    identifier = Uri.UnescapeDataString(segments[0]);
                     return true;
                 }
                 return false;

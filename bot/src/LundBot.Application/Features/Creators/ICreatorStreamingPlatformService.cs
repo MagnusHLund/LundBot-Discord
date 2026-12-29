@@ -7,6 +7,6 @@ namespace LundBot.Application.Features.Creators
     {
         bool IsConfiguredForAccountResolution(CreatorPlatformEnum platform);
         Task<CreatorProviderAccountDto?> ResolveAccountAsync(CreatorPlatformEnum platform, string input);
-        Task<CreatorPublishedContentDto?> ResolvePublishedContentAsync(string url);
+        Task<CreatorPublishedContentResolutionDto> ResolvePublishedContentAsync(string url);
     }
 }

@@ -7,13 +7,15 @@ namespace LundBot.Application.Discord.Channels
         public bool CanSendMessages { get; }
         public bool CanCreateInvites { get; }
         public bool CanManageMessages { get; }
+        public bool CanReadMessageHistory { get; }
 
         public DiscordChannelDto(
             ulong channelId,
             ulong guildId,
             bool canSendMessages = true,
             bool canCreateInvites = false,
-            bool canManageMessages = false
+            bool canManageMessages = false,
+            bool canReadMessageHistory = false
         )
         {
             ChannelId = channelId;
@@ -21,6 +23,7 @@ namespace LundBot.Application.Discord.Channels
             CanSendMessages = canSendMessages;
             CanCreateInvites = canCreateInvites;
             CanManageMessages = canManageMessages;
+            CanReadMessageHistory = canReadMessageHistory;
         }
     }
 }

@@ -14,9 +14,19 @@ namespace LundBot.Application.Features.Creators
             CreatorPlatformEnum platform,
             string accountInput
         );
-        Task<bool> UnregisterAsync(ulong guildId, ulong discordUserId, CreatorPlatformEnum platform);
+        Task<CreatorUnregistrationStatusEnum> UnregisterAsync(
+            ulong guildId,
+            ulong discordUserId,
+            CreatorPlatformEnum platform
+        );
         Task<IReadOnlyList<LundBot.Domain.Creators.CreatorProfile>> GetCreatorDirectoryAsync(ulong guildId);
         Task<CreatorAdvertisementValidationDto> ValidateAdvertisementAsync(
+            ulong guildId,
+            ulong channelId,
+            ulong discordUserId,
+            string messageContent
+        );
+        Task<CreatorAdvertisementValidationDto> ValidateAdvertisementEditAsync(
             ulong guildId,
             ulong channelId,
             ulong discordUserId,
