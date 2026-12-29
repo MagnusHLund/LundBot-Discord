@@ -54,6 +54,7 @@ public sealed class CreatorServiceTests
 
         Assert.True(result.ShouldDelete);
         Assert.NotNull(result.Reason);
+        Assert.Contains("does not contain your personal Discord invite", result.Reason, StringComparison.OrdinalIgnoreCase);
         await _repository.DidNotReceive().TryRecordAdvertisementAsync(
             profile.Id,
             Arg.Any<int>(),
@@ -174,6 +175,70 @@ public sealed class CreatorServiceTests
 
         Assert.False(result.ShouldDelete);
         Assert.Null(result.Reason);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_AddsTwitchToExistingYouTubeProfileAndPreservesInvite()
+    {
+        CreatorProfile profile = new(GuildId, UserId, InviteCode) { Id = 17 };
+        CreatorAccount youtube = new(
+            profile.Id,
+            GuildId,
+            CreatorPlatformEnum.YouTube,
+            "youtubeChannelId",
+            "YouTube Creator",
+            "https://www.youtube.com/channel/youtubeChannelId"
+        );
+        CreatorProviderAccountDto twitch = new(
+            CreatorPlatformEnum.Twitch,
+            "108518325",
+            "magnessdk",
+            "https://www.twitch.tv/magnessdk"
+        );
+
+        _repository.GetSettingsByGuildIdAsync(GuildId).Returns(
+            new CreatorGuildSettings(GuildId, advertisingChannelId: ChannelId)
+        );
+        _repository.GetProfileAsync(GuildId, UserId).Returns(profile);
+        _repository.GetAccountsForProfileAsync(profile.Id).Returns(
+            (IReadOnlyList<CreatorAccount>)new[] { youtube }
+        );
+        _repository.GetAccountsForProviderAsync(CreatorPlatformEnum.Twitch, twitch.ProviderAccountId)
+            .Returns((IReadOnlyList<CreatorAccount>)Array.Empty<CreatorAccount>());
+        _repository.RegisterAccountAsync(GuildId, UserId, InviteCode, twitch)
+            .Returns(CreatorRegistrationStatusEnum.Registered);
+        _platformService.IsConfiguredForAccountResolution(CreatorPlatformEnum.Twitch).Returns(true);
+        _platformService.ResolveAccountAsync(CreatorPlatformEnum.Twitch, twitch.AccountUrl)
+            .Returns(twitch);
+        _inviteService.GetInviteAsync(InviteCode).Returns(
+            new DiscordInviteLookupDto(
+                DiscordInviteLookupStatusEnum.Found,
+                new DiscordInviteDto(
+                    InviteCode,
+                    0,
+                    null,
+                    GuildId,
+                    maxAge: 0,
+                    expiresAt: null,
+                    isRevoked: false
+                )
+            )
+        );
+
+        CreatorRegistrationResultDto result = await CreateService().RegisterAsync(
+            GuildId,
+            UserId,
+            CreatorPlatformEnum.Twitch,
+            twitch.AccountUrl
+        );
+
+        Assert.Equal(CreatorRegistrationStatusEnum.Registered, result.Status);
+        Assert.Equal($"https://discord.gg/{InviteCode}", result.InviteUrl);
+        await _repository.Received(1).RegisterAccountAsync(GuildId, UserId, InviteCode, twitch);
+        await _inviteService.DidNotReceive().CreateNonExpiringUniqueInviteAsync(
+            Arg.Any<ulong>(),
+            Arg.Any<string>()
+        );
     }
 
     [Fact]

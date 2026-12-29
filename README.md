@@ -230,7 +230,7 @@ Creators can advertise once every 20 hours by default. An administrator can chan
 
 Command: `/set-creator-cooldown` (Administrator)
 
-When a message is posted in the advertising channel, Lundbot deletes it and DMs the author unless a linked Twitch channel bio or public panel text, YouTube video description, or Kick channel description/public panel text contains that creator's invite code. Kick validation also checks the current stream title because the Kick API does not expose a separate live-stream description field. The linked channel or video must belong to an account registered to that Discord member. Lundbot checks the invite only and does not check whether the content is Call of Duty; creators are responsible for advertising CoD content.
+When a message is posted in the advertising channel, Lundbot deletes it and DMs the author unless a linked Twitch channel description, YouTube video description, or Kick channel description contains that creator's invite code. Kick validation also checks the current stream title because the Kick API does not expose a separate live-stream description field. Twitch and Kick public-page panel text is not part of the supported verification path. The linked channel or video must belong to an account registered to that Discord member. Lundbot checks the invite only and does not check whether the content is Call of Duty; creators are responsible for advertising CoD content.
 
 Enable the privileged **Message Content** intent for the bot in the Discord Developer Portal. Set these provider values through environment variables (for example in `.env`) rather than committing secrets:
 

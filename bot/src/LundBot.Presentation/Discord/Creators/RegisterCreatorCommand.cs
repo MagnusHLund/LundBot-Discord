@@ -102,7 +102,7 @@ namespace LundBot.Presentation.Discord.Creators
         private static string BuildSuccessResponse(CreatorRegistrationResultDto result, DiscordMember creatorMember)
         {
             string response =
-                $"Registered **{result.AccountDisplayName}** for {creatorMember.Mention}. Send them this invite and ask them to add it to their Twitch or Kick channel bio, or YouTube video description: {result.InviteUrl}";
+                $"Registered **{result.AccountDisplayName}** for {creatorMember.Mention}. Send them this invite and ask them to add it to their Twitch channel description/About text, Kick channel description, or YouTube video description: {result.InviteUrl}";
 
             if (!result.RoleAssigned)
             {

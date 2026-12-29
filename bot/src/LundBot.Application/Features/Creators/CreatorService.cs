@@ -421,6 +421,8 @@ namespace LundBot.Application.Features.Creators
                 );
             }
 
+            CreatorPlatformEnum? mismatchedPlatform = null;
+            bool validOwnedContentFound = false;
             foreach (Match match in _linkRegex.Matches(messageContent))
             {
                 string url = match.Value.TrimEnd('.', ',', '!', '?', ';', ':', ')', ']', '}');
@@ -448,9 +450,14 @@ namespace LundBot.Application.Features.Creators
                         StringComparison.Ordinal
                     )
                 );
+                if (!belongsToCreator)
+                {
+                    mismatchedPlatform = content.Platform;
+                    continue;
+                }
+                validOwnedContentFound = true;
                 if (
-                    belongsToCreator
-                    && ContainsCreatorInvite(content.Description, profile.InviteCode)
+                    ContainsCreatorInvite(content.Description, profile.InviteCode)
                 )
                 {
                     if (!recordCooldown)
@@ -482,6 +489,18 @@ namespace LundBot.Application.Features.Creators
                 }
             }
 
+            if (mismatchedPlatform is CreatorPlatformEnum platform)
+            {
+                return CreatorAdvertisementValidationDto.Rejected(
+                    $"That {platform} account is not registered to you. Ask an administrator to register the account before advertising it."
+                );
+            }
+            if (validOwnedContentFound)
+            {
+                return CreatorAdvertisementValidationDto.Rejected(
+                    "The linked Twitch, YouTube, or Kick content belongs to your registered account, but the supported description text does not contain your personal Discord invite. Twitch panels and Kick public panels are not currently validated."
+                );
+            }
             return CreatorAdvertisementValidationDto.Rejected(
                 "I could not verify this post. Use a Twitch, YouTube, or Kick link from an account registered to you, and make sure your personal Discord invite is in that channel bio or YouTube video description."
             );

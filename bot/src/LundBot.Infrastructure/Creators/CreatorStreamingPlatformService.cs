@@ -171,7 +171,6 @@ namespace LundBot.Infrastructure.Creators
                 token
             );
             string description = string.Empty;
-            string? login = null;
             try
             {
                 using HttpResponseMessage response = await _httpClient.SendAsync(request);
@@ -187,7 +186,6 @@ namespace LundBot.Infrastructure.Creators
                     return null;
                 }
                 description = user.GetProperty("description").GetString() ?? string.Empty;
-                login = user.GetProperty("login").GetString();
             }
             catch (Exception ex)
             {
@@ -195,93 +193,7 @@ namespace LundBot.Infrastructure.Creators
                 return null;
             }
 
-            if (!string.IsNullOrWhiteSpace(login))
-            {
-                description = string.Join(
-                    Environment.NewLine,
-                    description,
-                    await GetTwitchPanelTextAsync(login, token),
-                    await GetTwitchPublicPageTextAsync(login)
-                );
-            }
             return description;
-        }
-
-        private async Task<string> GetTwitchPanelTextAsync(string login, string token)
-        {
-            var payload = new
-            {
-                operationName = "ChannelRoot_AboutPanel",
-                variables = new { channelLogin = login },
-                sha256Hash = "3b9cd4edd28e8e6f7ba6152a56157bc2b1c1a8f6e81d70808ad1b85250e5288f",
-            };
-            using HttpRequestMessage request = new(HttpMethod.Post, "https://gql.twitch.tv/gql");
-            request.Headers.Add("Client-Id", _config.Twitch.ClientId);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            request.Content = new StringContent(
-                JsonSerializer.Serialize(payload),
-                System.Text.Encoding.UTF8,
-                "application/json"
-            );
-
-            try
-            {
-                using HttpResponseMessage response = await _httpClient.SendAsync(request);
-                if (!response.IsSuccessStatusCode)
-                {
-                    return string.Empty;
-                }
-
-                using JsonDocument document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
-                List<string> text = new();
-                CollectJsonStrings(document.RootElement, text);
-                return string.Join(Environment.NewLine, text);
-            }
-            catch (Exception ex)
-            {
-                _logger.Warning(ex, "Could not read Twitch panels for account {Login}.", login);
-                return string.Empty;
-            }
-        }
-
-        private static void CollectJsonStrings(JsonElement element, ICollection<string> text)
-        {
-            switch (element.ValueKind)
-            {
-                case JsonValueKind.Object:
-                    foreach (JsonProperty property in element.EnumerateObject())
-                    {
-                        CollectJsonStrings(property.Value, text);
-                    }
-                    break;
-                case JsonValueKind.Array:
-                    foreach (JsonElement item in element.EnumerateArray())
-                    {
-                        CollectJsonStrings(item, text);
-                    }
-                    break;
-                case JsonValueKind.String:
-                    string? value = element.GetString();
-                    if (!string.IsNullOrWhiteSpace(value))
-                    {
-                        text.Add(value);
-                    }
-                    break;
-            }
-        }
-
-        private async Task<string> GetTwitchPublicPageTextAsync(string login)
-        {
-            try
-            {
-                string html = await _httpClient.GetStringAsync($"https://www.twitch.tv/{Uri.EscapeDataString(login)}");
-                return HttpUtility.HtmlDecode(html);
-            }
-            catch (Exception ex)
-            {
-                _logger.Warning(ex, "Could not read the public Twitch page for account {Login}.", login);
-                return string.Empty;
-            }
         }
 
         private async Task<string> GetKickPublicPageTextAsync(string slug)
