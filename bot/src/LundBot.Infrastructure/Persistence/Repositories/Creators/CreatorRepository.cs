@@ -30,6 +30,28 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
             }
         }
 
+        public async Task<CreatorProfile?> GetProfileByInviteCodeAsync(ulong guildId, string inviteCode)
+        {
+            try
+            {
+                return await _context.CreatorProfiles.AsNoTracking()
+                    .FirstOrDefaultAsync(profile =>
+                        profile.GuildId == guildId
+                        && profile.InviteCode == inviteCode
+                    );
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(
+                    ex,
+                    "Failed to find a creator profile for invite code {InviteCode} in guild {GuildId}.",
+                    inviteCode,
+                    guildId
+                );
+                throw new RepositoryException("Failed to find the creator profile.", ex);
+            }
+        }
+
         public async Task<bool> SaveCreatorRoleIdAsync(ulong guildId, ulong creatorRoleId)
         {
             try
@@ -187,36 +209,6 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
             }
         }
 
-        public async Task<IReadOnlyList<CreatorAccount>> GetAccountsForGuildAsync(ulong guildId)
-        {
-            try
-            {
-                return await _context
-                    .CreatorAccounts.AsNoTracking()
-                    .Include(x => x.CreatorProfile)
-                    .Where(x => x.GuildId == guildId)
-                    .ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, "Failed to get creator accounts for guild {GuildId}.", guildId);
-                throw new RepositoryException("Failed to get creator accounts for the guild.", ex);
-            }
-        }
-
-        public async Task<IReadOnlyList<CreatorAccount>> GetAllAccountsAsync()
-        {
-            try
-            {
-                return await _context.CreatorAccounts.AsNoTracking().ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, "Failed to get all creator accounts.");
-                throw new RepositoryException("Failed to get all creator accounts.", ex);
-            }
-        }
-
         public async Task<IReadOnlyList<CreatorAccount>> GetAccountsForProviderAsync(
             CreatorPlatformEnum platform,
             string providerAccountId
@@ -226,7 +218,6 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
             {
                 return await _context
                     .CreatorAccounts.AsNoTracking()
-                    .Include(x => x.CreatorProfile)
                     .Where(x => x.Platform == platform && x.ProviderAccountId == providerAccountId)
                     .ToListAsync();
             }
@@ -239,26 +230,6 @@ namespace LundBot.Infrastructure.Persistence.Repositories.Creators
                     providerAccountId
                 );
                 throw new RepositoryException("Failed to find creator accounts for the provider account.", ex);
-            }
-        }
-
-        public async Task<bool> HasRegisteredAccountAsync(CreatorPlatformEnum platform, string providerAccountId)
-        {
-            try
-            {
-                return await _context.CreatorAccounts.AnyAsync(x =>
-                    x.Platform == platform && x.ProviderAccountId == providerAccountId
-                );
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(
-                    ex,
-                    "Failed to check whether {Platform} account {ProviderAccountId} is registered.",
-                    platform,
-                    providerAccountId
-                );
-                throw new RepositoryException("Failed to check whether the provider account is registered.", ex);
             }
         }
 

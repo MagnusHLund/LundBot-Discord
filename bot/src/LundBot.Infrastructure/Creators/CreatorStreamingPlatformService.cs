@@ -100,6 +100,14 @@ namespace LundBot.Infrastructure.Creators
                 string description = channel.Value.TryGetProperty("channel_description", out JsonElement channelDescription)
                     ? channelDescription.GetString() ?? string.Empty
                     : string.Empty;
+                if (channel.Value.TryGetProperty("stream_title", out JsonElement streamTitle))
+                {
+                    string title = streamTitle.GetString() ?? string.Empty;
+                    description = string.Join(
+                        Environment.NewLine,
+                        new[] { description, title }.Where(value => !string.IsNullOrWhiteSpace(value))
+                    );
+                }
                 return string.IsNullOrWhiteSpace(broadcasterId)
                     ? null
                     : new CreatorPublishedContentDto(CreatorPlatformEnum.Kick, broadcasterId, description);

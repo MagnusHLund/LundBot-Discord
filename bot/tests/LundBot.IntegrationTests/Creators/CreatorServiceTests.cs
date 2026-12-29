@@ -62,6 +62,26 @@ public sealed class CreatorServiceTests
     }
 
     [Fact]
+    public async Task ValidateAdvertisementAsync_RejectsBareInviteCode()
+    {
+        CreatorProfile profile = SetUpRegisteredCreator($"Description with invite code {InviteCode}");
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            VideoUrl
+        );
+
+        Assert.True(result.ShouldDelete);
+        await _repository.DidNotReceive().TryRecordAdvertisementAsync(
+            profile.Id,
+            Arg.Any<int>(),
+            Arg.Any<DateTime>()
+        );
+    }
+
+    [Fact]
     public async Task ValidateAdvertisementAsync_RejectsContentFromAnUnregisteredProviderAccount()
     {
         CreatorProfile profile = SetUpRegisteredCreator($"Description with {InviteCode}");

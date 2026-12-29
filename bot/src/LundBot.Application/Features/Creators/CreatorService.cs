@@ -308,7 +308,7 @@ namespace LundBot.Application.Features.Creators
                 );
                 if (
                     belongsToCreator
-                    && content.Description.Contains(profile.InviteCode, StringComparison.Ordinal)
+                    && ContainsCreatorInvite(content.Description, profile.InviteCode)
                 )
                 {
                     if (await _creatorRepository.TryRecordAdvertisementAsync(profile.Id, settings.CooldownMinutes, nowUtc))
@@ -342,6 +342,28 @@ namespace LundBot.Application.Features.Creators
             int hours = totalMinutes / 60;
             int minutes = totalMinutes % 60;
             return $"You have already advertised recently. Try again in {hours}h {minutes}m.";
+        }
+
+        private static bool ContainsCreatorInvite(string description, string inviteCode)
+        {
+            if (string.IsNullOrWhiteSpace(description) || string.IsNullOrWhiteSpace(inviteCode))
+            {
+                return false;
+            }
+
+            string escapedInviteCode = Regex.Escape(inviteCode);
+            string pattern =
+                @"https?://(?:www\.)?(?:discord\.gg/"
+                + escapedInviteCode
+                + @"|(?:discord\.com|discordapp\.com)/invite/"
+                + escapedInviteCode
+                + @")/?(?=$|[^A-Za-z0-9_-])";
+
+            return Regex.IsMatch(
+                description,
+                pattern,
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
+            );
         }
 
         private static SemaphoreSlim GetCreatorLock(ulong guildId, ulong discordUserId) =>

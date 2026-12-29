@@ -78,7 +78,11 @@ namespace LundBot.Application.Features.Leaderboards.Types
                 return false;
             }
 
-            bool wasScoreAdded = await TryAddScoreOnceToLeaderboardAsync(userJoined.UserId, userInvitedBy.UserId, leaderboard!);
+            bool wasScoreAdded = await TryAddScoreOnceToLeaderboardAsync(
+                userJoined.UserId,
+                userInvitedBy.UserId,
+                leaderboard!
+            );
 
             if (!wasScoreAdded)
             {

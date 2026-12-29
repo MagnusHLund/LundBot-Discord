@@ -3,8 +3,10 @@ using LundBot.Application.Common.Caching;
 using LundBot.Application.Discord.Guilds;
 using LundBot.Application.Discord.Invites;
 using LundBot.Application.Discord.Users;
+using LundBot.Application.Features.Creators;
 using LundBot.Application.Features.Leaderboards.Contracts;
 using Microsoft.Extensions.DependencyInjection;
+using LundBot.Domain.Creators;
 
 namespace LundBot.Application.Features.Invites
 {
@@ -13,6 +15,7 @@ namespace LundBot.Application.Features.Invites
         private readonly IDiscordGuildService _discordGuildService;
         private readonly ICacheService _cacheService;
         private readonly IServiceProvider _serviceProvider;
+        private readonly ICreatorRepository _creatorRepository;
 
         private static readonly ConcurrentDictionary<ulong, SemaphoreSlim> _guildInviteLocks = new();
 
@@ -21,12 +24,14 @@ namespace LundBot.Application.Features.Invites
         public InviteService(
             IDiscordGuildService discordGuildService,
             ICacheService cacheService,
-            IServiceProvider serviceProvider
+            IServiceProvider serviceProvider,
+            ICreatorRepository creatorRepository
         )
         {
             _discordGuildService = discordGuildService;
             _cacheService = cacheService;
             _serviceProvider = serviceProvider;
+            _creatorRepository = creatorRepository;
         }
 
         public async Task<bool> RegisterUserJoinedWithInviteAsync(DiscordGuildDto guild, DiscordUserDto userJoined)
@@ -89,7 +94,22 @@ namespace LundBot.Application.Features.Invites
 
                     return false;
                 }
-                if (usedInvite.Inviter is null)
+                CreatorProfile? creatorProfile = await _creatorRepository.GetProfileByInviteCodeAsync(
+                    guild.GuildId,
+                    usedInvite.InviteCode
+                );
+
+                DiscordUserDto? inviter;
+                if (creatorProfile is not null)
+                {
+                    inviter = new DiscordUserDto(creatorProfile.DiscordUserId, "Creator", null);
+                }
+                else
+                {
+                    inviter = usedInvite.Inviter;
+                }
+
+                if (inviter is null)
                 {
                     _logger.Debug(
                         "User {UserName} ({UserId}) joined guild {GuildName} ({GuildId}) using invite code {InviteCode} but the inviter is unknown.",
@@ -102,8 +122,6 @@ namespace LundBot.Application.Features.Invites
 
                     return false;
                 }
-
-                DiscordUserDto inviter = usedInvite.Inviter;
 
                 using var scope = _serviceProvider.CreateScope();
                 var leaderboardService = scope.ServiceProvider.GetRequiredService<IInviteLeaderboardService>();

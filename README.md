@@ -121,7 +121,7 @@ Parameters:
 1. **channel** — Channel ID of the warning leaderboard, with autocomplete suggestions.
 2. **user** — Server member to register a warning for.
 
-Invite leaderboards track members who join through tracked invite links. The bot must be online to observe invite-use changes.
+Invite leaderboards track members who join through tracked invite links. Joins through a registered creator's personal invite count toward that creator on the leaderboard. The bot must be online to observe invite-use changes.
 
 ### Messages
 
@@ -230,7 +230,7 @@ Creators can advertise once every 20 hours by default. An administrator can chan
 
 Command: `/set-creator-cooldown` (Administrator)
 
-When a message is posted in the advertising channel, Lundbot deletes it and DMs the author unless a linked Twitch channel bio, YouTube video description, or Kick channel description contains that creator's invite code. The linked channel or video must belong to an account registered to that Discord member. Lundbot checks the invite only and does not check whether the content is Call of Duty; creators are responsible for advertising CoD content.
+When a message is posted in the advertising channel, Lundbot deletes it and DMs the author unless a linked Twitch channel bio, YouTube video description, or Kick channel description contains that creator's invite code. Kick validation also checks the current stream title because the Kick API does not expose a separate live-stream description field. The linked channel or video must belong to an account registered to that Discord member. Lundbot checks the invite only and does not check whether the content is Call of Duty; creators are responsible for advertising CoD content.
 
 Enable the privileged **Message Content** intent for the bot in the Discord Developer Portal. Set these provider values through environment variables (for example in `.env`) rather than committing secrets:
 
