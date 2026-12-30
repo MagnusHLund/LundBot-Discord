@@ -175,6 +175,36 @@ public sealed class CreatorServiceTests
     }
 
     [Fact]
+    public async Task ResolvePublishedContentAsync_KickReadsCodeOnlyDiscordSocial()
+    {
+        const string html =
+            """
+            <script>window.__states={"data":{"user":{"bio":"","discord":"Wr8WNJXvD"}}}</script>
+            """;
+        KickFallbackHandler handler = new(html);
+        HttpClient httpClient = new(handler);
+        CreatorIntegrationsOptions options = new()
+        {
+            Kick = new LundBot.Application.Features.Creators.KickCreatorOptions
+            {
+                ClientId = "client",
+                ClientSecret = "secret",
+            },
+        };
+        CreatorStreamingPlatformService service = new(
+            httpClient,
+            Options.Create(options)
+        );
+
+        CreatorPublishedContentResolutionDto resolution =
+            await service.ResolvePublishedContentAsync("https://kick.com/mhlund");
+
+        Assert.Equal(CreatorPublishedContentResolutionStatusEnum.Resolved, resolution.Status);
+        Assert.NotNull(resolution.Content);
+        Assert.Contains("https://discord.gg/Wr8WNJXvD", resolution.Content.Description);
+    }
+
+    [Fact]
     public async Task ValidateAdvertisementAsync_AcceptsKickSlugFallbackWhenApiIdUnavailable()
     {
         CreatorProfile profile = new(GuildId, UserId, InviteCode) { Id = 17 };

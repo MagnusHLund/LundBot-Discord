@@ -240,13 +240,43 @@ namespace LundBot.Infrastructure.Creators
                 return null;
             }
 
-            string canonicalUrl = $"https://kick.com/{slug}";
+            List<string> descriptions = new();
+            MatchCollection discordSocialMatches = Regex.Matches(
+                html,
+                @"(?:\\?[""'])discord(?:\\?[""'])\s*:\s*(?:\\?[""'])([^""\\<>]+)(?:\\?[""'])",
+                RegexOptions.IgnoreCase
+            );
+            foreach (Match match in discordSocialMatches)
+            {
+                string value = match.Groups[1].Value.Trim().TrimEnd('/');
+                if (Uri.TryCreate(value, UriKind.Absolute, out Uri? discordUri))
+                {
+                    string host = discordUri.Host.ToLowerInvariant();
+                    if (
+                        host is "discord.gg" or "www.discord.gg"
+                        || (
+                            host is "discord.com" or "www.discord.com" or "discordapp.com" or "www.discordapp.com"
+                            && discordUri.AbsolutePath.Trim('/').StartsWith("invite/", StringComparison.OrdinalIgnoreCase)
+                        )
+                    )
+                    {
+                        descriptions.Add(discordUri.AbsoluteUri);
+                    }
+                }
+                else if (
+                    value.Length is > 0 and <= 64
+                    && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_')
+                )
+                {
+                    descriptions.Add($"https://discord.gg/{value}");
+                }
+            }
+
             MatchCollection jsonLdScripts = Regex.Matches(
                 html,
                 @"<script[^>]*type=[""']application/ld\+json[""'][^>]*>(.*?)</script>",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline
             );
-            List<string> descriptions = new();
             foreach (Match script in jsonLdScripts)
             {
                 try
