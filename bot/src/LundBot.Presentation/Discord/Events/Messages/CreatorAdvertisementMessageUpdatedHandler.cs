@@ -54,20 +54,22 @@ namespace LundBot.Presentation.Discord.Events.Messages
                 eventArgs.Message.Id,
                 eventArgs.Message.ChannelId
             );
-            if (currentMessage is not null)
+            if (currentMessage is null)
             {
-                CreatorAdvertisementValidationDto currentValidation =
-                    await creatorService.ValidateAdvertisementEditAsync(
-                        eventArgs.Guild.Id,
-                        eventArgs.Channel.Id,
-                        eventArgs.Author.Id,
-                        currentMessage.Content,
-                        eventArgs.Message.Id
-                    );
-                if (!currentValidation.ShouldDelete)
-                {
-                    return;
-                }
+                return;
+            }
+
+            CreatorAdvertisementValidationDto currentValidation =
+                await creatorService.ValidateAdvertisementEditAsync(
+                    eventArgs.Guild.Id,
+                    eventArgs.Channel.Id,
+                    eventArgs.Author.Id,
+                    currentMessage.Content,
+                    eventArgs.Message.Id
+                );
+            if (!currentValidation.ShouldDelete)
+            {
+                return;
             }
 
             bool deleted = await messageService.DeleteMessageAsync(eventArgs.Message.Id, eventArgs.Message.ChannelId);
