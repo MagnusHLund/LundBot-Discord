@@ -6,6 +6,10 @@ using LundBot.Application.Features.Creators.Dtos;
 using LundBot.Domain.Creators;
 using NSubstitute;
 using Xunit;
+using LundBot.Infrastructure.Creators;
+using Microsoft.Extensions.Options;
+using System.Net;
+using System.Text;
 
 namespace LundBot.IntegrationTests.Creators;
 
@@ -133,6 +137,82 @@ public sealed class CreatorServiceTests
             Arg.Any<DateTime>(),
             Arg.Any<ulong?>()
         );
+    }
+
+    [Fact]
+    public async Task ResolvePublishedContentAsync_KickUsesPublicProfileFallbackWhenApiIsBlocked()
+    {
+        const string html =
+            """
+            <html><head>
+            <link rel="canonical" href="https://kick.com/mhlund"/>
+            <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"ProfilePage","url":"https://kick.com/mhlund","description":"https://discord.gg/creatorInvite"},{"@type":"Person","url":"https://kick.com/mhlund","description":"https://discord.gg/creatorInvite"}]}</script>
+            </head></html>
+            """;
+        KickFallbackHandler handler = new(html);
+        HttpClient httpClient = new(handler);
+        CreatorIntegrationsOptions options = new()
+        {
+            Kick = new LundBot.Application.Features.Creators.KickCreatorOptions
+            {
+                ClientId = "client",
+                ClientSecret = "secret",
+            },
+        };
+        CreatorStreamingPlatformService service = new(
+            httpClient,
+            Options.Create(options)
+        );
+
+        CreatorPublishedContentResolutionDto resolution =
+            await service.ResolvePublishedContentAsync("https://kick.com/mhlund");
+
+        Assert.Equal(CreatorPublishedContentResolutionStatusEnum.Resolved, resolution.Status);
+        Assert.NotNull(resolution.Content);
+        Assert.Equal(CreatorPlatformEnum.Kick, resolution.Content.Platform);
+        Assert.Equal("mhlund", resolution.Content.ProviderAccountId);
+        Assert.Contains("discord.gg/creatorInvite", resolution.Content.Description);
+    }
+
+    [Fact]
+    public async Task ValidateAdvertisementAsync_AcceptsKickSlugFallbackWhenApiIdUnavailable()
+    {
+        CreatorProfile profile = new(GuildId, UserId, InviteCode) { Id = 17 };
+        CreatorAccount kick = new(
+            profile.Id,
+            GuildId,
+            CreatorPlatformEnum.Kick,
+            "1003814632",
+            "mhlund",
+            "https://kick.com/mhlund"
+        );
+        _repository.GetSettingsByGuildIdAsync(GuildId).Returns(
+            new CreatorGuildSettings(GuildId, advertisingChannelId: ChannelId)
+        );
+        _repository.GetProfileAsync(GuildId, UserId).Returns(profile);
+        _repository.GetAccountsForProfileAsync(profile.Id).Returns(
+            (IReadOnlyList<CreatorAccount>)new[] { kick }
+        );
+        _repository.TryRecordAdvertisementAsync(profile.Id, 1200, Arg.Any<DateTime>(), Arg.Any<ulong?>())
+            .Returns(true);
+        _platformService.ResolvePublishedContentAsync("https://kick.com/mhlund").Returns(
+            CreatorPublishedContentResolutionDto.Resolved(
+                new CreatorPublishedContentDto(
+                    CreatorPlatformEnum.Kick,
+                    "mhlund",
+                    $"Profile description with https://discord.gg/{InviteCode}"
+                )
+            )
+        );
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            "https://kick.com/mhlund"
+        );
+
+        Assert.False(result.ShouldDelete);
     }
 
     [Fact]
@@ -283,4 +363,47 @@ public sealed class CreatorServiceTests
 
     private CreatorService CreateService() =>
         new(_repository, _channelService, _inviteService, _roleService, _platformService);
+
+    private sealed class KickFallbackHandler : HttpMessageHandler
+    {
+        private readonly string _html;
+
+        public KickFallbackHandler(string html)
+        {
+            _html = html;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            if (request.RequestUri?.Host == "kick.com")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(_html, Encoding.UTF8, "text/html"),
+                });
+            }
+            if (request.RequestUri?.Host == "id.kick.com")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """{"access_token":"test-token","expires_in":3600}""",
+                        Encoding.UTF8,
+                        "application/json"
+                    ),
+                });
+            }
+            if (request.RequestUri?.Host == "api.kick.com")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)
+                {
+                    Content = new StringContent("error code: 1010", Encoding.UTF8, "text/plain"),
+                });
+            }
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+    }
 }

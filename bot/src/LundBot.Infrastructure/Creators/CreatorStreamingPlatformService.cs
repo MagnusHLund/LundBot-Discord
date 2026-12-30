@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Web;
 using LundBot.Application.Features.Creators;
 using LundBot.Application.Features.Creators.Dtos;
@@ -112,31 +113,53 @@ namespace LundBot.Infrastructure.Creators
                 string? slug = TryGetKickSlug(uri.AbsoluteUri);
                 if (slug is null)
                 {
+                    _logger.Warning("Could not parse a Kick slug from advertisement URL {Url}.", url);
                     return CreatorPublishedContentResolutionDto.Invalid();
                 }
                 JsonElement? channel = await GetKickChannelAsync(slug);
+                string publicPageText = await GetKickPublicPageTextAsync(slug);
+                string? publicProfileDescription =
+                    TryGetKickProfileDescription(publicPageText, slug);
                 if (channel is null)
                 {
-                    return CreatorPublishedContentResolutionDto.Unavailable();
+                    if (publicProfileDescription is null)
+                    {
+                        _logger.Warning(
+                            "Kick API and public profile metadata could not resolve a description for Kick channel {Slug}.",
+                            slug
+                        );
+                        return CreatorPublishedContentResolutionDto.Unavailable();
+                    }
+                    _logger.Information(
+                        "Resolved Kick channel {Slug} from public profile metadata.",
+                        slug
+                    );
+                    return CreatorPublishedContentResolutionDto.Resolved(
+                        new CreatorPublishedContentDto(
+                            CreatorPlatformEnum.Kick,
+                            slug,
+                            publicProfileDescription
+                        )
+                    );
                 }
                 string broadcasterId = channel.Value.GetProperty("broadcaster_user_id").GetInt64().ToString(CultureInfo.InvariantCulture);
                 string description = channel.Value.TryGetProperty("channel_description", out JsonElement channelDescription)
                     ? channelDescription.GetString() ?? string.Empty
                     : string.Empty;
+                if (!string.IsNullOrWhiteSpace(publicProfileDescription))
+                {
+                    description = string.Join(
+                        Environment.NewLine,
+                        description,
+                        publicProfileDescription
+                    );
+                }
                 if (channel.Value.TryGetProperty("stream_title", out JsonElement streamTitle))
                 {
                     string title = streamTitle.GetString() ?? string.Empty;
                     description = string.Join(
                         Environment.NewLine,
                         new[] { description, title }.Where(value => !string.IsNullOrWhiteSpace(value))
-                    );
-                }
-                if (!string.IsNullOrWhiteSpace(slug))
-                {
-                    description = string.Join(
-                        Environment.NewLine,
-                        description,
-                        await GetKickPublicPageTextAsync(slug)
                     );
                 }
                 return string.IsNullOrWhiteSpace(broadcasterId)
@@ -207,6 +230,68 @@ namespace LundBot.Infrastructure.Creators
             {
                 _logger.Warning(ex, "Could not read the public Kick page for account {Slug}.", slug);
                 return string.Empty;
+            }
+        }
+
+        private static string? TryGetKickProfileDescription(string html, string slug)
+        {
+            if (string.IsNullOrWhiteSpace(html))
+            {
+                return null;
+            }
+
+            string canonicalUrl = $"https://kick.com/{slug}";
+            MatchCollection jsonLdScripts = Regex.Matches(
+                html,
+                @"<script[^>]*type=[""']application/ld\+json[""'][^>]*>(.*?)</script>",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline
+            );
+            List<string> descriptions = new();
+            foreach (Match script in jsonLdScripts)
+            {
+                try
+                {
+                    using JsonDocument document = JsonDocument.Parse(script.Groups[1].Value);
+                    CollectJsonDescriptions(document.RootElement, descriptions);
+                }
+                catch (JsonException)
+                {
+                    continue;
+                }
+            }
+
+            return descriptions.Count == 0
+                ? null
+                : string.Join(Environment.NewLine, descriptions.Distinct(StringComparer.Ordinal));
+        }
+
+        private static void CollectJsonDescriptions(JsonElement element, ICollection<string> descriptions)
+        {
+            switch (element.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    foreach (JsonProperty property in element.EnumerateObject())
+                    {
+                        if (
+                            property.NameEquals("description")
+                            && property.Value.ValueKind == JsonValueKind.String
+                        )
+                        {
+                            string? description = property.Value.GetString();
+                            if (!string.IsNullOrWhiteSpace(description))
+                            {
+                                descriptions.Add(description);
+                            }
+                        }
+                        CollectJsonDescriptions(property.Value, descriptions);
+                    }
+                    break;
+                case JsonValueKind.Array:
+                    foreach (JsonElement item in element.EnumerateArray())
+                    {
+                        CollectJsonDescriptions(item, descriptions);
+                    }
+                    break;
             }
         }
 

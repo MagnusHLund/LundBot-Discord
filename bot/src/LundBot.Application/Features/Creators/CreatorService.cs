@@ -443,12 +443,31 @@ namespace LundBot.Application.Features.Creators
                 }
 
                 bool belongsToCreator = accounts.Any(account =>
-                    account.Platform == content.Platform
-                    && string.Equals(
-                        account.ProviderAccountId,
-                        content.ProviderAccountId,
-                        StringComparison.Ordinal
+                    (
+                        account.Platform == content.Platform
+                        && string.Equals(
+                            account.ProviderAccountId,
+                            content.ProviderAccountId,
+                            StringComparison.Ordinal
+                        )
                     )
+                    || (
+                        account.Platform == CreatorPlatformEnum.Kick
+                        && content.Platform == CreatorPlatformEnum.Kick
+                        && string.Equals(
+                            TryGetKickSlugFromAccountUrl(account.AccountUrl),
+                            content.ProviderAccountId,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
+                );
+                _logger.Information(
+                    "Validated creator advertisement ownership: GuildId={GuildId}, DiscordUserId={DiscordUserId}, Platform={Platform}, ProviderAccountId={ProviderAccountId}, BelongsToCreator={BelongsToCreator}.",
+                    guildId,
+                    discordUserId,
+                    content.Platform,
+                    content.ProviderAccountId,
+                    belongsToCreator
                 );
                 if (!belongsToCreator)
                 {
@@ -456,8 +475,16 @@ namespace LundBot.Application.Features.Creators
                     continue;
                 }
                 validOwnedContentFound = true;
+                bool inviteFound = ContainsCreatorInvite(content.Description, profile.InviteCode);
+                _logger.Information(
+                    "Checked creator invite in resolved content: GuildId={GuildId}, DiscordUserId={DiscordUserId}, Platform={Platform}, InviteFound={InviteFound}.",
+                    guildId,
+                    discordUserId,
+                    content.Platform,
+                    inviteFound
+                );
                 if (
-                    ContainsCreatorInvite(content.Description, profile.InviteCode)
+                    inviteFound
                 )
                 {
                     if (!recordCooldown)
@@ -543,6 +570,20 @@ namespace LundBot.Application.Features.Creators
             int hours = totalMinutes / 60;
             int minutes = totalMinutes % 60;
             return $"You have already advertised recently. Try again in {hours}h {minutes}m.";
+        }
+
+        private static string? TryGetKickSlugFromAccountUrl(string accountUrl)
+        {
+            if (!Uri.TryCreate(accountUrl, UriKind.Absolute, out Uri? uri))
+            {
+                return null;
+            }
+            string host = uri.Host.ToLowerInvariant();
+            if (host is not ("kick.com" or "www.kick.com"))
+            {
+                return null;
+            }
+            return uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
         }
 
         private static bool ContainsCreatorInvite(string description, string inviteCode)
