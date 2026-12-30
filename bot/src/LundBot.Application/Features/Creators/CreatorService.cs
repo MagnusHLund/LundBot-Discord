@@ -434,6 +434,41 @@ namespace LundBot.Application.Features.Creators
                         "I could not verify this post because a platform API was temporarily unavailable. Please repost it in a moment."
                     );
                 }
+                if (resolution.Status == CreatorPublishedContentResolutionStatusEnum.Incomplete
+                    && resolution.Content is CreatorPublishedContentDto incompleteContent)
+                {
+                    bool incompleteOwnershipMatches = accounts.Any(account =>
+                        account.Platform == CreatorPlatformEnum.Kick
+                        && string.Equals(
+                            TryGetKickSlugFromAccountUrl(account.AccountUrl),
+                            incompleteContent.ProviderAccountId,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    );
+                    bool incompleteInviteMatches = ContainsCreatorInvite(
+                        incompleteContent.Description,
+                        profile.InviteCode
+                    );
+                    if (incompleteOwnershipMatches && incompleteInviteMatches)
+                    {
+                        if (!recordCooldown)
+                        {
+                            return CreatorAdvertisementValidationDto.Accepted;
+                        }
+                        if (await _creatorRepository.TryRecordAdvertisementAsync(
+                            profile.Id,
+                            settings.CooldownMinutes,
+                            nowUtc,
+                            messageId
+                        ))
+                        {
+                            return CreatorAdvertisementValidationDto.Accepted;
+                        }
+                    }
+                    return CreatorAdvertisementValidationDto.Retry(
+                        "I could not fully verify this Kick post during an API outage. Lundbot will not delete it; please repost it after verification is available."
+                    );
+                }
                 if (
                     resolution.Status != CreatorPublishedContentResolutionStatusEnum.Resolved
                     || resolution.Content is not CreatorPublishedContentDto content

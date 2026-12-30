@@ -13,6 +13,9 @@ namespace LundBot.Application.Features.Creators.Dtos
 
         public static CreatorPublishedContentResolutionDto Unavailable() =>
             new(CreatorPublishedContentResolutionStatusEnum.Unavailable, null);
+
+        public static CreatorPublishedContentResolutionDto Incomplete(CreatorPublishedContentDto content) =>
+            new(CreatorPublishedContentResolutionStatusEnum.Incomplete, content);
     }
 
     public enum CreatorPublishedContentResolutionStatusEnum
@@ -20,5 +23,6 @@ namespace LundBot.Application.Features.Creators.Dtos
         Resolved,
         Invalid,
         Unavailable,
+        Incomplete,
     }
 }

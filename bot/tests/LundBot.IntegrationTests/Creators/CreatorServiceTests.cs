@@ -68,6 +68,46 @@ public sealed class CreatorServiceTests
     }
 
     [Fact]
+    public async Task ValidateAdvertisementAsync_KickIncompleteFallbackWithoutInviteRetries()
+    {
+        CreatorProfile profile = new(GuildId, UserId, InviteCode) { Id = 17 };
+        CreatorAccount kick = new(
+            profile.Id,
+            GuildId,
+            CreatorPlatformEnum.Kick,
+            "1003814632",
+            "mhlund",
+            "https://kick.com/mhlund"
+        );
+        _repository.GetSettingsByGuildIdAsync(GuildId).Returns(
+            new CreatorGuildSettings(GuildId, advertisingChannelId: ChannelId)
+        );
+        _repository.GetProfileAsync(GuildId, UserId).Returns(profile);
+        _repository.GetAccountsForProfileAsync(profile.Id).Returns(
+            (IReadOnlyList<CreatorAccount>)new[] { kick }
+        );
+        _platformService.ResolvePublishedContentAsync("https://kick.com/mhlund").Returns(
+            CreatorPublishedContentResolutionDto.Incomplete(
+                new CreatorPublishedContentDto(
+                    CreatorPlatformEnum.Kick,
+                    "mhlund",
+                    "Public bio without the invite"
+                )
+            )
+        );
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            "https://kick.com/mhlund"
+        );
+
+        Assert.True(result.ShouldRetry);
+        Assert.False(result.ShouldDelete);
+    }
+
+    [Fact]
     public async Task ValidateAdvertisementAsync_RejectsBareInviteCode()
     {
         CreatorProfile profile = SetUpRegisteredCreator($"Description with invite code {InviteCode}");
@@ -167,7 +207,7 @@ public sealed class CreatorServiceTests
         CreatorPublishedContentResolutionDto resolution =
             await service.ResolvePublishedContentAsync("https://kick.com/mhlund");
 
-        Assert.Equal(CreatorPublishedContentResolutionStatusEnum.Resolved, resolution.Status);
+        Assert.Equal(CreatorPublishedContentResolutionStatusEnum.Incomplete, resolution.Status);
         Assert.NotNull(resolution.Content);
         Assert.Equal(CreatorPlatformEnum.Kick, resolution.Content.Platform);
         Assert.Equal("mhlund", resolution.Content.ProviderAccountId);
@@ -199,9 +239,78 @@ public sealed class CreatorServiceTests
         CreatorPublishedContentResolutionDto resolution =
             await service.ResolvePublishedContentAsync("https://kick.com/mhlund");
 
-        Assert.Equal(CreatorPublishedContentResolutionStatusEnum.Resolved, resolution.Status);
+        Assert.Equal(CreatorPublishedContentResolutionStatusEnum.Incomplete, resolution.Status);
         Assert.NotNull(resolution.Content);
         Assert.Contains("https://discord.gg/Wr8WNJXvD", resolution.Content.Description);
+    }
+
+    [Fact]
+    public async Task ResolvePublishedContentAsync_KickParsesJsonLdWithHtmlEncodedQuotes()
+    {
+        const string html =
+            """
+            <script type="application/ld+json">{"description":"Play &quot;CoD&quot; https://discord.gg/creatorInvite"}</script>
+            """;
+        KickFallbackHandler handler = new(html);
+        HttpClient httpClient = new(handler);
+        CreatorStreamingPlatformService service = new(
+            httpClient,
+            Options.Create(new CreatorIntegrationsOptions())
+        );
+
+        CreatorPublishedContentResolutionDto resolution =
+            await service.ResolvePublishedContentAsync("https://kick.com/mhlund");
+
+        Assert.Equal(CreatorPublishedContentResolutionStatusEnum.Incomplete, resolution.Status);
+        Assert.NotNull(resolution.Content);
+        Assert.Contains("Play \"CoD\"", resolution.Content.Description);
+        Assert.Contains("discord.gg/creatorInvite", resolution.Content.Description);
+    }
+
+    [Fact]
+    public async Task ValidateAdvertisementAsync_NumericKickFallbackSlugDoesNotMatchBroadcasterId()
+    {
+        CreatorProfile profile = new(GuildId, UserId, InviteCode) { Id = 17 };
+        CreatorAccount kick = new(
+            profile.Id,
+            GuildId,
+            CreatorPlatformEnum.Kick,
+            "12345",
+            "registered",
+            "https://kick.com/registered"
+        );
+        _repository.GetSettingsByGuildIdAsync(GuildId).Returns(
+            new CreatorGuildSettings(GuildId, advertisingChannelId: ChannelId)
+        );
+        _repository.GetProfileAsync(GuildId, UserId).Returns(profile);
+        _repository.GetAccountsForProfileAsync(profile.Id).Returns(
+            (IReadOnlyList<CreatorAccount>)new[] { kick }
+        );
+        _platformService.ResolvePublishedContentAsync("https://kick.com/12345").Returns(
+            CreatorPublishedContentResolutionDto.Incomplete(
+                new CreatorPublishedContentDto(
+                    CreatorPlatformEnum.Kick,
+                    "12345",
+                    $"https://discord.gg/{InviteCode}"
+                )
+            )
+        );
+
+        CreatorAdvertisementValidationDto result = await CreateService().ValidateAdvertisementAsync(
+            GuildId,
+            ChannelId,
+            UserId,
+            "https://kick.com/12345"
+        );
+
+        Assert.True(result.ShouldRetry);
+        Assert.False(result.ShouldDelete);
+        await _repository.DidNotReceive().TryRecordAdvertisementAsync(
+            profile.Id,
+            Arg.Any<int>(),
+            Arg.Any<DateTime>(),
+            Arg.Any<ulong?>()
+        );
     }
 
     [Fact]

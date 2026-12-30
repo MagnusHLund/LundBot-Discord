@@ -134,7 +134,7 @@ namespace LundBot.Infrastructure.Creators
                         "Resolved Kick channel {Slug} from public profile metadata.",
                         slug
                     );
-                    return CreatorPublishedContentResolutionDto.Resolved(
+                    return CreatorPublishedContentResolutionDto.Incomplete(
                         new CreatorPublishedContentDto(
                             CreatorPlatformEnum.Kick,
                             slug,
@@ -223,8 +223,7 @@ namespace LundBot.Infrastructure.Creators
         {
             try
             {
-                string html = await _httpClient.GetStringAsync($"https://kick.com/{Uri.EscapeDataString(slug)}");
-                return HttpUtility.HtmlDecode(html);
+                return await _httpClient.GetStringAsync($"https://kick.com/{Uri.EscapeDataString(slug)}");
             }
             catch (Exception ex)
             {
@@ -241,35 +240,10 @@ namespace LundBot.Infrastructure.Creators
             }
 
             List<string> descriptions = new();
-            MatchCollection discordSocialMatches = Regex.Matches(
-                html,
-                @"(?:\\?[""'])discord(?:\\?[""'])\s*:\s*(?:\\?[""'])([^""\\<>]+)(?:\\?[""'])",
-                RegexOptions.IgnoreCase
-            );
-            foreach (Match match in discordSocialMatches)
+            string? discordCode = TryGetKickDiscordSocialCode(html);
+            if (!string.IsNullOrWhiteSpace(discordCode))
             {
-                string value = match.Groups[1].Value.Trim().TrimEnd('/');
-                if (Uri.TryCreate(value, UriKind.Absolute, out Uri? discordUri))
-                {
-                    string host = discordUri.Host.ToLowerInvariant();
-                    if (
-                        host is "discord.gg" or "www.discord.gg"
-                        || (
-                            host is "discord.com" or "www.discord.com" or "discordapp.com" or "www.discordapp.com"
-                            && discordUri.AbsolutePath.Trim('/').StartsWith("invite/", StringComparison.OrdinalIgnoreCase)
-                        )
-                    )
-                    {
-                        descriptions.Add(discordUri.AbsoluteUri);
-                    }
-                }
-                else if (
-                    value.Length is > 0 and <= 64
-                    && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_')
-                )
-                {
-                    descriptions.Add($"https://discord.gg/{value}");
-                }
+                descriptions.Add($"https://discord.gg/{discordCode}");
             }
 
             MatchCollection jsonLdScripts = Regex.Matches(
@@ -295,6 +269,177 @@ namespace LundBot.Infrastructure.Creators
                 : string.Join(Environment.NewLine, descriptions.Distinct(StringComparer.Ordinal));
         }
 
+        private static string? TryGetKickDiscordSocialCode(string html)
+        {
+            MatchCollection scripts = Regex.Matches(
+                html,
+                @"<script[^>]*>(.*?)</script>",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline
+            );
+            foreach (Match script in scripts)
+            {
+                string scriptText = script.Groups[1].Value;
+                foreach (Match assignment in Regex.Matches(
+                    scriptText,
+                    @"(?:window\.__states|__states)\s*=\s*",
+                    RegexOptions.IgnoreCase
+                ))
+                {
+                    int start = assignment.Index + assignment.Length;
+                    while (start < scriptText.Length && char.IsWhiteSpace(scriptText[start]))
+                    {
+                        start++;
+                    }
+                    if (start >= scriptText.Length)
+                    {
+                        continue;
+                    }
+                    if (!TryExtractBalancedJson(scriptText, start, out string json))
+                    {
+                        continue;
+                    }
+                    if (TryFindDiscordProperty(json, out string? discordCode))
+                    {
+                        return discordCode;
+                    }
+                    string htmlDecodedJson = HttpUtility.HtmlDecode(json);
+                    if (TryFindDiscordProperty(htmlDecodedJson, out discordCode))
+                    {
+                        return discordCode;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static bool TryExtractBalancedJson(string text, int start, out string json)
+        {
+            json = string.Empty;
+            char opening = text[start];
+            if (opening is not ('{' or '['))
+            {
+                return false;
+            }
+            char closing = opening == '{' ? '}' : ']';
+            int depth = 0;
+            bool inString = false;
+            bool escaped = false;
+            for (int index = start; index < text.Length; index++)
+            {
+                char character = text[index];
+                if (inString)
+                {
+                    if (escaped)
+                    {
+                        escaped = false;
+                    }
+                    else if (character == '\\')
+                    {
+                        escaped = true;
+                    }
+                    else if (character == '"')
+                    {
+                        inString = false;
+                    }
+                    continue;
+                }
+                if (character == '"')
+                {
+                    inString = true;
+                }
+                else if (character == opening)
+                {
+                    depth++;
+                }
+                else if (character == closing)
+                {
+                    depth--;
+                    if (depth == 0)
+                    {
+                        json = text[start..(index + 1)];
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static bool TryFindDiscordProperty(string json, out string? discordCode)
+        {
+            discordCode = null;
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(json);
+                FindDiscordProperty(document.RootElement, ref discordCode);
+                if (string.IsNullOrWhiteSpace(discordCode))
+                {
+                    return false;
+                }
+                discordCode = discordCode.Trim().TrimEnd('/');
+                return Uri.TryCreate(discordCode, UriKind.Absolute, out Uri? discordUri)
+                    ? TryNormalizeDiscordInvite(discordUri, out discordCode)
+                    : IsValidInviteCode(discordCode);
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+
+        private static void FindDiscordProperty(JsonElement element, ref string? discordCode)
+        {
+            if (!string.IsNullOrWhiteSpace(discordCode))
+            {
+                return;
+            }
+            switch (element.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    foreach (JsonProperty property in element.EnumerateObject())
+                    {
+                        if (
+                            property.NameEquals("discord")
+                            && property.Value.ValueKind == JsonValueKind.String
+                        )
+                        {
+                            discordCode = property.Value.GetString();
+                            return;
+                        }
+                        FindDiscordProperty(property.Value, ref discordCode);
+                    }
+                    break;
+                case JsonValueKind.Array:
+                    foreach (JsonElement item in element.EnumerateArray())
+                    {
+                        FindDiscordProperty(item, ref discordCode);
+                    }
+                    break;
+            }
+        }
+
+        private static bool TryNormalizeDiscordInvite(Uri uri, out string? code)
+        {
+            code = null;
+            string host = uri.Host.ToLowerInvariant();
+            if (host is "discord.gg" or "www.discord.gg")
+            {
+                code = uri.AbsolutePath.Trim('/');
+            }
+            else if (
+                host is "discord.com" or "www.discord.com" or "discordapp.com" or "www.discordapp.com"
+                && uri.AbsolutePath.Trim('/').StartsWith("invite/", StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                code = uri.AbsolutePath.Trim('/')[("invite/".Length)..];
+            }
+            return IsValidInviteCode(code);
+        }
+
+        private static bool IsValidInviteCode(string? code) =>
+            code is not null
+            && code.Length is > 0 and <= 64
+            && code.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+
         private static void CollectJsonDescriptions(JsonElement element, ICollection<string> descriptions)
         {
             switch (element.ValueKind)
@@ -310,7 +455,7 @@ namespace LundBot.Infrastructure.Creators
                             string? description = property.Value.GetString();
                             if (!string.IsNullOrWhiteSpace(description))
                             {
-                                descriptions.Add(description);
+                                descriptions.Add(HttpUtility.HtmlDecode(description));
                             }
                         }
                         CollectJsonDescriptions(property.Value, descriptions);
