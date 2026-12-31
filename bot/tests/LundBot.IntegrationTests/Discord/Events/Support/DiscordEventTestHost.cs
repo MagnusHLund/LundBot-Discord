@@ -14,6 +14,7 @@ using LundBot.Application.Discord.Moderation;
 using LundBot.Application.Discord.Roles;
 using LundBot.Application.Discord.Stickers;
 using LundBot.Application.Discord.Users;
+using LundBot.Application.Features.Creators;
 using LundBot.Application.Features.Leaderboards.Contracts;
 using LundBot.Application.Features.MemberJoin;
 using LundBot.Application.Features.MemberLeave;
@@ -66,6 +67,7 @@ internal sealed class DiscordEventTestHost : IDisposable
     public IDiscordBotService Bot { get; } = Substitute.For<IDiscordBotService>();
     public IDiscordInteractionService Interactions { get; } = Substitute.For<IDiscordInteractionService>();
     public ICacheService Cache => _provider.GetRequiredService<ICacheService>();
+    public ICreatorRepository Creators { get; } = Substitute.For<ICreatorRepository>();
 
     public DiscordEventTestHost()
     {
@@ -90,6 +92,7 @@ internal sealed class DiscordEventTestHost : IDisposable
         _connection.Open();
         ServiceCollection services = new ServiceCollection();
         services.AddApplication(new ConfigurationBuilder().Build());
+        services.AddOptions<CreatorIntegrationsOptions>();
         services.AddSingleton<IHostEnvironment>(new EventHostEnvironment());
         services.AddSingleton(Client);
         services.AddSingleton<ICacheService, CacheService>();
@@ -103,9 +106,12 @@ internal sealed class DiscordEventTestHost : IDisposable
         services.AddScoped<IMemberJoinMessageRepository, MemberJoinMessageRepository>();
         services.AddScoped<IMemberLeaveChannelRepository, MemberLeaveChannelRepository>();
         services.AddScoped<IAutoKickRolesRepository, AutoKickRolesRepository>();
+        services.AddSingleton(Substitute.For<IDiscordInviteService>());
+        services.AddSingleton(Substitute.For<ICreatorStreamingPlatformService>());
         services.AddScoped<IWebsiteTrafficRepository, WebsiteTrafficRepository>();
         services.AddScoped<IWebsiteTrafficMessageRepository, WebsiteTrafficMessageRepository>();
         services.AddScoped<IWebsiteTrafficChannelRepository, WebsiteTrafficChannelRepository>();
+        services.AddSingleton(Creators);
         services.AddSingleton(Channels);
         services.AddSingleton(Messages);
         services.AddSingleton(Guilds);
@@ -116,6 +122,15 @@ internal sealed class DiscordEventTestHost : IDisposable
         services.AddSingleton(Bot);
         services.AddSingleton(Interactions);
         services.AddSingleton(Substitute.For<IDiscordUserService>());
+        Roles.IsMemberABotAsync(
+            Arg.Any<ulong>(),
+            Arg.Any<ulong>()
+        ).Returns(
+            new DiscordMemberLookupDto(
+                DiscordMemberLookupStatusEnum.Found,
+                false
+            )
+        );
         var stickers = Substitute.For<IDiscordStickerService>();
         services.AddSingleton(stickers);
         services.AddScoped<GuildMemberAddedHandler>();

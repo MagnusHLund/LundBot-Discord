@@ -35,6 +35,8 @@ public sealed class TypeLocationTests
                 || entry.Type.ContainingNamespace.ToDisplayString().EndsWith(".Dtos", StringComparison.Ordinal))
             .Where(entry => !entry.Type.Name.EndsWith("Dto", StringComparison.Ordinal)
                 || !(entry.Source.Project == "LundBot.Application" && entry.Source.Path.StartsWith("Discord/", StringComparison.Ordinal)
+                    || entry.Source.Project == "LundBot.Application" && entry.Source.Path.StartsWith("Features/", StringComparison.Ordinal)
+                        && entry.Source.Path.Contains("/Dtos/", StringComparison.Ordinal)
                     || entry.Source.Project == "LundBot.Presentation" && entry.Source.Path.StartsWith("Api/", StringComparison.Ordinal)
                         && entry.Source.Path.Contains("/Dtos/", StringComparison.Ordinal)))
             .Select(entry => $"{entry.Source.Location(entry.Declaration)} violates the DTO name/location convention."));

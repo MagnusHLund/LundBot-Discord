@@ -31,5 +31,20 @@ namespace LundBot.Infrastructure.Discord.Users
                 return null;
             }
         }
+
+        public async Task<bool> SendDirectMessageAsync(ulong userId, string content)
+        {
+            try
+            {
+                DiscordUser user = await _discordClient.GetUserAsync(userId);
+                await user.SendMessageAsync(content);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Could not DM Discord user {UserId}.", userId);
+                return false;
+            }
+        }
     }
 }

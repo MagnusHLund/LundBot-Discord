@@ -1,4 +1,5 @@
 using DSharpPlus.Commands;
+using DSharpPlus.Commands.Processors.SlashCommands;
 using LundBot.Application.Common.Exceptions;
 using LundBot.Application.Common.Validation;
 using LundBot.Presentation.Discord.Interactions;
@@ -28,6 +29,21 @@ namespace LundBot.Presentation.Discord.Bot
         )
         {
             await _discordInteractionService.SendResponseAsync(context, content, showOnlyToUser);
+        }
+
+        private protected async Task<bool> DeferResponseAsync(CommandContext context)
+        {
+            return await _discordInteractionService.DeferResponseAsync(context);
+        }
+
+        private protected async Task<bool> EditResponseAsync(CommandContext context, string message)
+        {
+            return await _discordInteractionService.EditResponseAsync(context, message);
+        }
+
+        private protected async Task<bool> SendFollowUpAsync(CommandContext context, string message)
+        {
+            return await _discordInteractionService.SendFollowUpAsync(context.As<SlashCommandContext>().Interaction, message);
         }
 
         private protected async Task<bool> IsValidDiscordIdAsync(

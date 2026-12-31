@@ -3,6 +3,9 @@ using LundBot.Application.Discord.Interactions;
 using LundBot.Application.Discord.Invites;
 using LundBot.Application.Discord.Messages;
 using LundBot.Application.Discord.Users;
+using LundBot.Application.Features.Creators;
+using LundBot.Domain.Creators;
+using LundBot.Domain.Leaderboards;
 using LundBot.IntegrationTests.Discord.Events.Support;
 using LundBot.Presentation.Discord.Events.Members;
 using Microsoft.EntityFrameworkCore;
@@ -54,6 +57,29 @@ public sealed class GuildMemberAddedHandlerTests : DiscordEventTestBase
             .HandleEventAsync(Host.Client, DiscordEventData.MemberAdded(Host.Client));
 
         var score = await Host.ReadAsync(db => db.LeaderboardScores.SingleAsync());
+        Assert.Equal(DiscordEventData.TargetId, score.DiscordUserId);
+        Assert.Equal(1, score.Score);
+    }
+
+    [Fact]
+    public async Task Creator_invite_persists_creator_score()
+    {
+        await DiscordEventSeed.InviteLeaderboardAsync(Host);
+        CreatorProfile creator = new(
+            DiscordEventData.GuildId,
+            DiscordEventData.TargetId,
+            "test-invite"
+        );
+        Host.Creators.GetProfileByInviteCodeAsync(
+            DiscordEventData.GuildId,
+            "test-invite"
+        ).Returns(creator);
+        DiscordEventSeed.InviteUsed(Host, null);
+
+        await Host.Handler<GuildMemberAddedHandler>()
+            .HandleEventAsync(Host.Client, DiscordEventData.MemberAdded(Host.Client));
+
+        LeaderboardScore score = await Host.ReadAsync(db => db.LeaderboardScores.SingleAsync());
         Assert.Equal(DiscordEventData.TargetId, score.DiscordUserId);
         Assert.Equal(1, score.Score);
     }
